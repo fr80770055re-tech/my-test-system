@@ -256,3 +256,28 @@ summary:focus-visible {
 
 /* 紅藍戰況條：分數變動時慢慢推過去 */
 .battle-bar-fill { height: 100%; transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+
+/* 頒獎台：台座從地面長出來 */
+@keyframes battle-podium-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+.battle-podium-grow { transform-origin: bottom; animation: battle-podium-grow 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+/* 冠軍皇冠：上下輕輕浮動 */
+@keyframes battle-crown {
+  0%, 100% { transform: translateY(0) rotate(-6deg); }
+  50% { transform: translateY(-6px) rotate(6deg); }
+}
+.battle-crown { display: inline-block; animation: battle-crown 1.6s ease-in-out infinite; }
+
+/* 冠軍聚光燈：慢慢呼吸 */
+@keyframes battle-glow {
+  0%, 100% { opacity: 0.7; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+.battle-glow { animation: battle-glow 2.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .battle-crown, .battle-glow { animation: none; }
+}

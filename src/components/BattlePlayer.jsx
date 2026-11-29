@@ -122,7 +122,7 @@ const BattlePlayer = ({ user, battle, onLeave }) => {
           </p>
           {me && (
             <div className="battle-pop" style={styles.meCard}>
-              <BattleAvatar avatar={me.avatar} size={96} team={mode === 'team' ? team : null} />
+              <BattleAvatar avatar={me.avatar} size={96} />
               <span style={styles.meName}>{me.name}</span>
             </div>
           )}
@@ -130,7 +130,7 @@ const BattlePlayer = ({ user, battle, onLeave }) => {
           <div style={styles.lobbyGrid}>
             {players.filter(p => p.id !== user.uid).map(p => (
               <div key={p.id} className="battle-pop" style={styles.lobbyTile}>
-                <BattleAvatar avatar={p.avatar} size={48} team={mode === 'team' ? p.team : null} />
+                <BattleAvatar avatar={p.avatar} size={48} />
                 <span style={styles.lobbyName}>{p.name}</span>
               </div>
             ))}

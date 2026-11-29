@@ -6,15 +6,12 @@ import { TEAM_LABELS, TEAM_COLORS, redShare } from '../utils/battle';
 // 🌟 搶答對抗的視覺小元件：頭像、紅藍戰況條、彩帶
 // =========================================================================
 
-// 學生目前穿戴的造型（與班級經營卡片同一種疊法：底圖角色 + 飾品）
-export const BattleAvatar = ({ avatar, size = 56, team }) => {
+// 學生目前穿戴的造型（與班級經營卡片同一種疊法：底圖角色 + 飾品），不加外框，讓造型本身當主角
+export const BattleAvatar = ({ avatar, size = 56 }) => {
   const baseItem = SHOP_ITEMS.find(item => item.id === (avatar?.base || 'base_bear'));
   const accItem = avatar?.accessory ? SHOP_ITEMS.find(item => item.id === avatar.accessory) : null;
   return (
-    <div style={{
-      position: 'relative', flexShrink: 0, width: size, height: size, overflow: 'hidden',
-      backgroundColor: '#e8e8e8', border: `3px solid ${team ? TEAM_COLORS[team] : '#4a4a4a'}`,
-    }}>
+    <div style={{ position: 'relative', flexShrink: 0, width: size, height: size, overflow: 'hidden' }}>
       <img src={baseItem ? baseItem.imageUrl : DEFAULT_BASE_URL} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
       {accItem && (
         <img src={accItem.imageUrl} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', zIndex: 2, ...getAccessoryLayerStyle(accItem) }} />

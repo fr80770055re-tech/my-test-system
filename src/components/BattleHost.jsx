@@ -462,7 +462,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
               {(game.leaders || []).map((p, idx) => (
                 <li key={p.uid} className="battle-rise" style={{ ...styles.leaderItem, animationDelay: `${idx * 80}ms` }}>
                   <span style={styles.leaderRank}>{p.rank}</span>
-                  <BattleAvatar avatar={p.avatar} size={40} team={p.team} />
+                  <BattleAvatar avatar={p.avatar} size={40} />
                   <span style={{ flex: 1 }}>{p.name}</span>
                   <span style={{ fontVariantNumeric: 'tabular-nums' }}>{p.score} 分</span>
                 </li>
@@ -489,7 +489,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
 // 等待室裡的學生：頭像 + 名字，進場時彈一下
 const PlayerTile = ({ player }) => (
   <div className="battle-pop" style={styles.playerTile}>
-    <BattleAvatar avatar={player.avatar} size={64} team={player.team} />
+    <BattleAvatar avatar={player.avatar} size={64} />
     <span style={styles.playerName}>{player.name}</span>
   </div>
 );
