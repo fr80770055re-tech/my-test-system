@@ -5,9 +5,10 @@ import { shuffleQuestion } from '../utils/shuffleQuestion';
 import {
   BATTLE_ACTIVE_STATUSES, REVEAL_SECONDS, ANSWER_GRACE_MS, TIME_LIMIT_CHOICES, QUESTION_COUNT_CHOICES,
   TEAM_LABELS, TEAM_COLORS, isEligibleForBattle, splitTeams, pickTeamForLatecomer, rankPlayers,
-  teamAverages, winningTeam, scoreQuestion, topWrongQuestions, filterQuestionsForBattle,
+  teamAverages, winningTeam, scoreQuestion, topWrongQuestions, filterQuestionsForBattle, avatarOf,
 } from '../utils/battle';
 import BattleResults from './BattleResults';
+import { BattleAvatar, TeamBattleBar, Confetti } from './BattleVisuals';
 
 const GROUP_LABELS = { zhong: '五年忠班', others: '其他使用者', all: '全部' };
 const tsToMs = (ts) => (ts && typeof ts.toMillis === 'function' ? ts.toMillis() : null);
@@ -107,22 +108,28 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
     return () => clearInterval(timer);
   }, [status]);
 
-  // 團體組：還沒有隊伍的人（含遲到）自動補進人少的那隊
+  // 新進場的人：補上目前穿戴的頭像（學生自己只能寫名字，造型由老師端從學生資料帶入）；
+  // 團體組另外把還沒有隊伍的人（含遲到）補進人少的那隊
   useEffect(() => {
-    if (!isHost || game?.mode !== 'team' || status === 'ended') return;
-    const assigned = players.filter(p => p.team);
-    const pending = players.filter(p => !p.team && !assigningRef.current.has(p.id));
+    // 學生名單還沒載入時先不寫，免得頭像被寫成預設小狗
+    if (!isHost || !gameId || status === 'ended' || students.length === 0) return;
+    const isTeam = game?.mode === 'team';
+    const pending = players.filter(p => (!p.avatar || (isTeam && !p.team)) && !assigningRef.current.has(p.id));
     if (pending.length === 0) return;
     const batch = writeBatch(db);
-    const working = [...assigned];
+    const working = players.filter(p => p.team);
     pending.forEach((p) => {
-      const team = pickTeamForLatecomer(working);
-      working.push({ ...p, team });
+      const updates = {};
+      if (!p.avatar) updates.avatar = avatarOf(students.find(st => st.id === p.id));
+      if (isTeam && !p.team) {
+        updates.team = pickTeamForLatecomer(working);
+        working.push({ ...p, team: updates.team });
+      }
       assigningRef.current.add(p.id);
-      batch.update(doc(db, 'battles', gameId, 'players', p.id), { team });
+      batch.update(doc(db, 'battles', gameId, 'players', p.id), updates);
     });
-    batch.commit().catch(e => console.error('分隊失敗', e));
-  }, [isHost, game?.mode, status, players, gameId]);
+    batch.commit().catch(e => console.error('分隊／頭像寫入失敗', e));
+  }, [isHost, game?.mode, status, players, gameId, students]);
 
   // --- 遊戲流程 ---
   const loadDeck = useCallback(async () => {
@@ -186,7 +193,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
       batch.update(doc(db, 'battles', gameId), {
         status: 'reveal',
         reveal: { qIndex: index, correct: q.correct, correctText, optionCounts: result.optionCounts, correctCount: result.correctCount, answeredCount: result.answeredCount, playerCount: ranked.length },
-        leaders: ranked.slice(0, 5).map(p => ({ uid: p.id, name: p.name || '未命名', score: p.score, rank: p.rank, team: p.team || null })),
+        leaders: ranked.slice(0, 5).map(p => ({ uid: p.id, name: p.name || '未命名', score: p.score, rank: p.rank, team: p.team || null, avatar: p.avatar || null })),
         teams: game.mode === 'team' ? teamAverages(ranked) : null,
       });
       await batch.commit();
@@ -210,7 +217,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
         results: {
           mode: game.mode,
           playerCount: ranked.length,
-          top5: ranked.slice(0, 5).map(p => ({ uid: p.id, name: p.name || '未命名', score: p.score, rank: p.rank, team: p.team || null })),
+          top5: ranked.slice(0, 5).map(p => ({ uid: p.id, name: p.name || '未命名', score: p.score, rank: p.rank, team: p.team || null, avatar: p.avatar || null })),
           teams,
           winner: teams ? winningTeam(teams) : null,
           wrongTop5: topWrongQuestions(stats.filter(Boolean)),
@@ -385,12 +392,14 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
             {['red', 'blue'].map(team => (
               <div key={team} style={{ ...styles.teamColumn, borderColor: TEAM_COLORS[team] }}>
                 <div style={{ ...styles.teamHead, backgroundColor: TEAM_COLORS[team] }}>{TEAM_LABELS[team]}（{players.filter(p => p.team === team).length}）</div>
-                {players.filter(p => p.team === team).map(p => <div key={p.id} style={styles.playerChip}>{p.name}</div>)}
+                <div style={styles.tileWrap}>
+                  {players.filter(p => p.team === team).map(p => <PlayerTile key={p.id} player={p} />)}
+                </div>
               </div>
             ))}
           </div>
         ) : (
-          <div style={styles.chipWrap}>{players.map(p => <span key={p.id} style={styles.playerChip}>{p.name}</span>)}</div>
+          <div style={styles.tileWrap}>{players.map(p => <PlayerTile key={p.id} player={p} />)}</div>
         )}
         {missing.length > 0 && (
           <p style={styles.hint}>還沒進場：{missing.map(s => s.name || s.displayName || '未命名').join('、')}（學生登入後就會自動跳進來）</p>
@@ -419,10 +428,13 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
         <div style={styles.playHead}>
           <span style={styles.qCounter}>第 {qIndex + 1} / {game.questionCount} 題</span>
           {status === 'question'
-            ? <span className="pixel-badge" style={styles.timer}>⏱ {remaining}</span>
+            ? <span key={remaining <= 5 ? remaining : 'calm'} className={`pixel-badge ${remaining <= 5 ? 'battle-pulse' : ''}`} style={{ ...styles.timer, ...(remaining <= 5 ? styles.timerUrgent : null) }}>⏱ {remaining}</span>
             : <span style={styles.hint}>{REVEAL_SECONDS} 秒後自動{qIndex + 1 < game.questionCount ? '下一題' : '結算'}</span>}
         </div>
-        <div style={styles.qBox}>
+        {game.mode === 'team' && (
+          <div style={{ marginBottom: '16px' }}><TeamBattleBar teams={teamAverages(players)} large /></div>
+        )}
+        <div key={`q-${qIndex}`} className="battle-pop" style={styles.qBox}>
           {current.imageUrl && <img src={current.imageUrl} alt="題目附圖" style={styles.qImage} />}
           <div style={styles.qText}>{current.content}</div>
         </div>
@@ -430,7 +442,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
           {['A', 'B', 'C', 'D'].filter(opt => current.options?.[opt]).map(opt => {
             const isCorrect = reveal && reveal.correct === opt;
             return (
-              <div key={opt} style={{ ...styles.option, ...(isCorrect ? styles.optionCorrect : null), ...(reveal && !isCorrect ? styles.optionDim : null) }}>
+              <div key={`${qIndex}-${opt}`} className={isCorrect ? 'battle-correct' : 'battle-option-in'} style={{ ...styles.option, ...(isCorrect ? styles.optionCorrect : null), ...(reveal && !isCorrect ? styles.optionDim : null) }}>
                 <span style={styles.optLetter}>{opt}</span>
                 <span style={{ flex: 1 }}>{current.options[opt]}</span>
                 {reveal && <span style={styles.optCount}>{reveal.optionCounts?.[opt] || 0} 人</span>}
@@ -446,15 +458,15 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
         ) : (
           <div style={styles.revealRow}>
             <div style={styles.answered}>✅ 答對 {reveal?.correctCount || 0} / {reveal?.playerCount || 0} 人</div>
-            {game.mode === 'team' && game.teams && (
-              <div style={styles.choiceRow}>
-                {['red', 'blue'].map(team => (
-                  <span key={team} style={{ ...styles.teamPill, backgroundColor: TEAM_COLORS[team] }}>{TEAM_LABELS[team]} 平均 {game.teams[team].avg}</span>
-                ))}
-              </div>
-            )}
             <ol style={styles.leaderList}>
-              {(game.leaders || []).map(p => <li key={p.uid}>{p.rank}. {p.name}<span style={{ marginLeft: '12px' }}>{p.score} 分</span></li>)}
+              {(game.leaders || []).map((p, idx) => (
+                <li key={p.uid} className="battle-rise" style={{ ...styles.leaderItem, animationDelay: `${idx * 80}ms` }}>
+                  <span style={styles.leaderRank}>{p.rank}</span>
+                  <BattleAvatar avatar={p.avatar} size={40} team={p.team} />
+                  <span style={{ flex: 1 }}>{p.name}</span>
+                  <span style={{ fontVariantNumeric: 'tabular-nums' }}>{p.score} 分</span>
+                </li>
+              ))}
             </ol>
           </div>
         )}
@@ -467,11 +479,20 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
     <div className="pixel-card" style={styles.card}>
       {header}
       <h3 style={styles.title}>🏁 對抗結束！</h3>
+      <Confetti burstKey={gameId} amount={200} />
       <BattleResults results={game.results} />
       <button className="pixel-btn btn-blue" style={{ ...styles.bigBtn, marginTop: '24px' }} onClick={closeRoom}>🚪 關閉房間，學生回主頁</button>
     </div>
   );
 };
+
+// 等待室裡的學生：頭像 + 名字，進場時彈一下
+const PlayerTile = ({ player }) => (
+  <div className="battle-pop" style={styles.playerTile}>
+    <BattleAvatar avatar={player.avatar} size={64} team={player.team} />
+    <span style={styles.playerName}>{player.name}</span>
+  </div>
+);
 
 const Field = ({ label, children }) => (
   <div style={styles.field}>
@@ -503,8 +524,9 @@ const styles = {
   teamColumns: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' },
   teamColumn: { border: '4px solid', backgroundColor: '#fff', minHeight: '120px', display: 'flex', flexDirection: 'column', gap: '6px', paddingBottom: '10px' },
   teamHead: { padding: '8px', color: '#fff', fontWeight: 'bold', fontSize: '1.2rem', textAlign: 'center', textShadow: '1px 0 #4a4a4a, -1px 0 #4a4a4a, 0 1px #4a4a4a, 0 -1px #4a4a4a' },
-  chipWrap: { display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px', minHeight: '48px' },
-  playerChip: { display: 'inline-block', margin: '0 8px', padding: '6px 12px', backgroundColor: '#fff', border: '3px solid #4a4a4a', fontSize: '1.1rem', fontWeight: 'bold' },
+  tileWrap: { display: 'flex', flexWrap: 'wrap', gap: '10px', padding: '10px', marginBottom: '16px', minHeight: '64px' },
+  playerTile: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', width: '88px' },
+  playerName: { fontSize: '1rem', fontWeight: 'bold', textAlign: 'center', wordBreak: 'break-all' },
   playHead: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '10px' },
   qCounter: { fontSize: '1.4rem', fontWeight: 'bold' },
   timer: { padding: '6px 16px', fontSize: '1.8rem', fontVariantNumeric: 'tabular-nums' },
@@ -519,8 +541,10 @@ const styles = {
   optCount: { flexShrink: 0, fontVariantNumeric: 'tabular-nums' },
   answered: { fontSize: '1.3rem', fontWeight: 'bold', marginRight: 'auto' },
   revealRow: { display: 'flex', flexDirection: 'column', gap: '10px' },
-  teamPill: { padding: '6px 12px', color: '#fff', fontWeight: 'bold', border: '3px solid #4a4a4a', textShadow: '1px 0 #4a4a4a, -1px 0 #4a4a4a, 0 1px #4a4a4a, 0 -1px #4a4a4a' },
-  leaderList: { margin: 0, paddingLeft: 0, listStyle: 'none', fontSize: '1.15rem', fontWeight: 'bold', lineHeight: 1.6 },
+  leaderList: { margin: 0, paddingLeft: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '6px' },
+  leaderItem: { display: 'flex', alignItems: 'center', gap: '10px', padding: '6px 10px', backgroundColor: '#fff', border: '3px solid #4a4a4a', fontSize: '1.2rem', fontWeight: 'bold' },
+  leaderRank: { width: '30px', height: '30px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#4a4a4a', color: '#f2efeb', flexShrink: 0 },
+  timerUrgent: { backgroundColor: '#b97a7a', color: '#fff' },
 };
 
 export default BattleHost;

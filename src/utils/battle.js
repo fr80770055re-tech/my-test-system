@@ -119,3 +119,17 @@ export const topWrongQuestions = (stats, n = 5) => stats
 export const filterQuestionsForBattle = (questions, subject, unit) => questions.filter(q =>
   (q.subject || '未分類') === subject && (unit === 'ALL' || (q.unit || '未分類') === unit)
 );
+
+// 🌟 從學生資料取出目前穿戴的造型（新舊兩種欄位格式都支援），對抗畫面顯示頭像用
+export const avatarOf = (user) => ({
+  base: user?.equipped?.base || user?.equippedBase || 'base_bear',
+  accessory: user?.equipped?.accessory || user?.equippedAccessory || null,
+});
+
+// 🌟 紅藍戰況條：紅隊占整條的百分比（兩隊都 0 分時各半）
+export const redShare = (teams) => {
+  const red = teams?.red?.avg || 0;
+  const blue = teams?.blue?.avg || 0;
+  if (red + blue === 0) return 50;
+  return Math.round((red / (red + blue)) * 100);
+};

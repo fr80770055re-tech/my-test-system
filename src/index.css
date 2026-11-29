@@ -192,3 +192,67 @@ summary:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* =========================================
+   ⚔️ 搶答對抗動畫
+========================================= */
+/* 題目、頭像出場：從小彈出來 */
+@keyframes battle-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  70% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.battle-pop { animation: battle-pop 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+/* 選項依序滑進來 */
+@keyframes battle-option-in {
+  from { transform: translateY(16px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.battle-option-in { animation: battle-option-in 0.3s ease-out backwards; } /* 播完就交回按鈕自己的「壓下去」樣式 */
+.battle-option-in:nth-child(2) { animation-delay: 0.06s; }
+.battle-option-in:nth-child(3) { animation-delay: 0.12s; }
+.battle-option-in:nth-child(4) { animation-delay: 0.18s; }
+
+/* 正解：亮起來跳兩下 */
+@keyframes battle-correct {
+  0%, 100% { transform: scale(1); }
+  30% { transform: scale(1.05); }
+  60% { transform: scale(0.98); }
+}
+.battle-correct { animation: battle-correct 0.6s steps(6); }
+
+/* 答錯：左右搖頭 */
+@keyframes battle-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-10px); }
+  40% { transform: translateX(10px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(6px); }
+}
+.battle-shake { animation: battle-shake 0.45s steps(8); }
+
+/* 得分：+分數往上飄 */
+@keyframes battle-float-up {
+  0% { transform: translateY(10px) scale(0.8); opacity: 0; }
+  30% { transform: translateY(0) scale(1.15); opacity: 1; }
+  100% { transform: translateY(-24px) scale(1); opacity: 1; }
+}
+.battle-float-up { animation: battle-float-up 0.9s ease-out both; }
+
+/* 最後 5 秒：倒數跳動 */
+@keyframes battle-pulse {
+  0% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+.battle-pulse { animation: battle-pulse 0.4s ease-out both; }
+
+/* 排行榜一個接一個升上來 */
+@keyframes battle-rise {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.battle-rise { animation: battle-rise 0.4s ease-out both; }
+
+/* 紅藍戰況條：分數變動時慢慢推過去 */
+.battle-bar-fill { height: 100%; transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1); }

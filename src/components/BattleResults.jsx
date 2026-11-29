@@ -1,4 +1,9 @@
 import { TEAM_LABELS, TEAM_COLORS } from '../utils/battle';
+import { BattleAvatar, TeamBattleBar } from './BattleVisuals';
+
+const PODIUM_ORDER = [1, 0, 2]; // 頒獎台排法：第 2 名、第 1 名、第 3 名
+const PODIUM_HEIGHT = [120, 84, 60];
+const PODIUM_MEDAL = ['🥇', '🥈', '🥉'];
 
 // 🌟 搶答對抗結算畫面（老師端與學生端共用）：紅藍勝負、前 5 名、錯題 Top 5
 // me：學生端傳入自己的 { rank, score }，只有自己看得到自己的名次
@@ -11,15 +16,7 @@ const BattleResults = ({ results, me }) => {
       {mode === 'team' && teams && (
         <section style={styles.section}>
           <h3 style={styles.heading}>{winner ? `🏆 ${TEAM_LABELS[winner]}獲勝！` : '🤝 雙方平手！'}</h3>
-          <div style={styles.teamRow}>
-            {['red', 'blue'].map(team => (
-              <div key={team} style={{ ...styles.teamBox, backgroundColor: TEAM_COLORS[team], outline: winner === team ? '4px dashed #d6b75a' : 'none' }}>
-                <div style={styles.teamName}>{TEAM_LABELS[team]}（{teams[team].count} 人）</div>
-                <div style={styles.teamScore}>{teams[team].avg}</div>
-                <div>平均分</div>
-              </div>
-            ))}
-          </div>
+          <TeamBattleBar teams={teams} large />
         </section>
       )}
 
@@ -30,20 +27,40 @@ const BattleResults = ({ results, me }) => {
       )}
 
       <section style={styles.section}>
-        <h3 style={styles.heading}>🥇 前 5 名</h3>
+        <h3 style={styles.heading}>🏅 前 5 名</h3>
         {top5.length === 0 ? <p>這場沒有人作答。</p> : (
-          <ol style={styles.list}>
-            {top5.map(p => (
-              <li key={p.uid} style={styles.rankItem}>
-                <span style={styles.rankNum}>{p.rank}</span>
-                <span style={{ flex: 1 }}>
-                  {p.name}
-                  {mode === 'team' && p.team && <span style={{ ...styles.teamTag, backgroundColor: TEAM_COLORS[p.team] }}>{TEAM_LABELS[p.team]}</span>}
-                </span>
-                <span style={styles.score}>{p.score}</span>
-              </li>
-            ))}
-          </ol>
+          <>
+            {/* 前三名站上頒獎台，頭像越醒目越有動力去換造型 */}
+            <div style={styles.podium}>
+              {PODIUM_ORDER.filter(i => top5[i]).map((i, order) => {
+                const p = top5[i];
+                return (
+                  <div key={p.uid} className="battle-rise" style={{ ...styles.podiumSlot, animationDelay: `${(2 - order) * 250}ms` }}>
+                    <span style={styles.medal}>{PODIUM_MEDAL[i]}</span>
+                    <BattleAvatar avatar={p.avatar} size={i === 0 ? 84 : 64} team={mode === 'team' ? p.team : null} />
+                    <span style={styles.podiumName}>{p.name}</span>
+                    <span style={styles.score}>{p.score} 分</span>
+                    <div style={{ ...styles.podiumBlock, height: PODIUM_HEIGHT[i] }}>{p.rank}</div>
+                  </div>
+                );
+              })}
+            </div>
+            {top5.length > 3 && (
+              <ol style={styles.list}>
+                {top5.slice(3).map(p => (
+                  <li key={p.uid} style={styles.rankItem}>
+                    <span style={styles.rankNum}>{p.rank}</span>
+                    <BattleAvatar avatar={p.avatar} size={40} team={mode === 'team' ? p.team : null} />
+                    <span style={{ flex: 1 }}>
+                      {p.name}
+                      {mode === 'team' && p.team && <span style={{ ...styles.teamTag, backgroundColor: TEAM_COLORS[p.team] }}>{TEAM_LABELS[p.team]}</span>}
+                    </span>
+                    <span style={styles.score}>{p.score}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </>
         )}
       </section>
 
@@ -72,10 +89,11 @@ const styles = {
   wrap: { display: 'flex', flexDirection: 'column', gap: '20px', textAlign: 'left' },
   section: { display: 'flex', flexDirection: 'column', gap: '10px' },
   heading: { fontSize: '1.5rem', margin: 0 },
-  teamRow: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' },
-  teamBox: { padding: '14px', border: '4px solid #4a4a4a', color: '#fff', textAlign: 'center', fontWeight: 'bold', textShadow: '1px 0 #4a4a4a, -1px 0 #4a4a4a, 0 1px #4a4a4a, 0 -1px #4a4a4a' },
-  teamName: { fontSize: '1.2rem' },
-  teamScore: { fontSize: '2.4rem', lineHeight: 1.2, fontVariantNumeric: 'tabular-nums' },
+  podium: { display: 'flex', justifyContent: 'center', alignItems: 'flex-end', gap: '10px' },
+  podiumSlot: { flex: '1 1 0', maxWidth: '180px', minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', fontWeight: 'bold' },
+  medal: { fontSize: '1.8rem', lineHeight: 1 },
+  podiumName: { fontSize: '1.1rem', textAlign: 'center', wordBreak: 'break-all' },
+  podiumBlock: { width: '100%', marginTop: '4px', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', paddingTop: '8px', backgroundColor: '#d6b75a', border: '4px solid #4a4a4a', fontSize: '1.6rem' },
   meBadge: { padding: '12px 16px', fontSize: '1.3rem', textAlign: 'center' },
   list: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '8px' },
   rankItem: { display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 14px', backgroundColor: '#fff', border: '3px solid #4a4a4a', fontSize: '1.25rem', fontWeight: 'bold' },

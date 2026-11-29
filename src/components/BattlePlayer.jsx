@@ -3,6 +3,7 @@ import { addDoc, collection, doc, getDoc, onSnapshot, setDoc, serverTimestamp } 
 import { db } from '../firebase';
 import { REVEAL_SECONDS, TEAM_LABELS, TEAM_COLORS } from '../utils/battle';
 import BattleResults from './BattleResults';
+import { BattleAvatar, TeamBattleBar, Confetti } from './BattleVisuals';
 
 // 同一題只寫一次作答紀錄（重新整理後也不重複；同一台平板換帳號也分開記）
 const loggedKey = (gameId, uid, qIndex) => `battle-logged-${gameId}-${uid}-${qIndex}`;
@@ -22,7 +23,7 @@ const BattlePlayer = ({ user, battle, onLeave }) => {
   const reveal = status === 'reveal' && battle.reveal?.qIndex === qIndex ? battle.reveal : null;
 
   const [me, setMe] = useState(null); // 自己的玩家資料（隊伍、分數、名次）
-  const [playerCount, setPlayerCount] = useState(0);
+  const [players, setPlayers] = useState([]); // 等待室顯示已進場同學的頭像
   // 這一題選了什麼／送出失敗訊息／剩幾秒：都記住是哪一題的，換題時自動歸零
   const [answer, setAnswer] = useState({ qIndex: -1, choice: null, error: null });
   const [sending, setSending] = useState(false);
@@ -46,7 +47,7 @@ const BattlePlayer = ({ user, battle, onLeave }) => {
       }
     })();
     const unsubMe = onSnapshot(playerRef, (snap) => setMe(snap.exists() ? snap.data() : null));
-    const unsubCount = onSnapshot(collection(db, 'battles', gameId, 'players'), (snap) => setPlayerCount(snap.size));
+    const unsubCount = onSnapshot(collection(db, 'battles', gameId, 'players'), (snap) => setPlayers(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
     return () => { cancelled = true; unsubMe(); unsubCount(); };
   }, [gameId, user]);
 
@@ -119,7 +120,22 @@ const BattlePlayer = ({ user, battle, onLeave }) => {
             {mode === 'team' ? '紅藍兩隊比平均分，' : ''}答對越快分數越高！<br />
             老師按下開始就出題，每題 {battle.timeLimit} 秒，共 {battle.questionCount} 題。
           </p>
-          <div className="pixel-box" style={styles.waitBox}>⏳ 等老師開始...（已進場 {playerCount} 人）</div>
+          {me && (
+            <div className="battle-pop" style={styles.meCard}>
+              <BattleAvatar avatar={me.avatar} size={96} team={mode === 'team' ? team : null} />
+              <span style={styles.meName}>{me.name}</span>
+            </div>
+          )}
+          <div className="pixel-box" style={styles.waitBox}>⏳ 等老師開始...（已進場 {players.length} 人）</div>
+          <div style={styles.lobbyGrid}>
+            {players.filter(p => p.id !== user.uid).map(p => (
+              <div key={p.id} className="battle-pop" style={styles.lobbyTile}>
+                <BattleAvatar avatar={p.avatar} size={48} team={mode === 'team' ? p.team : null} />
+                <span style={styles.lobbyName}>{p.name}</span>
+              </div>
+            ))}
+          </div>
+          <p style={styles.hint}>💡 去商城換上喜歡的造型，對抗時大家都看得到喔！</p>
         </div>
       </div>
     );
@@ -131,6 +147,7 @@ const BattlePlayer = ({ user, battle, onLeave }) => {
       <div style={styles.container}>
         <div className="pixel-card" style={styles.card}>
           <h2 style={styles.title}>🏁 對抗結束！</h2>
+          {(me?.rank <= 3 || (mode === 'team' && team && battle.results?.winner === team)) && <Confetti burstKey={`${gameId}-end`} amount={180} />}
           <BattleResults results={battle.results} me={me?.rank ? { rank: me.rank, score: me.score || 0 } : null} />
           <button className="pixel-btn btn-ghost" style={{ ...styles.actionBtn, marginTop: '24px' }} onClick={onLeave}>⬅ 回主頁</button>
         </div>
@@ -151,10 +168,13 @@ const BattlePlayer = ({ user, battle, onLeave }) => {
         <div style={styles.playHeader}>
           <span style={styles.roundLabel}>第 {qIndex + 1} / {battle.questionCount} 題</span>
           {mode === 'team' && team && <span style={{ ...styles.teamPill, backgroundColor: TEAM_COLORS[team] }}>{TEAM_LABELS[team]}</span>}
-          {status === 'question' && <span className="pixel-badge" style={styles.timer} aria-label={`剩 ${remaining} 秒`}>⏱ {remaining}</span>}
+          {status === 'question' && (
+            <span key={remaining <= 5 ? remaining : 'calm'} className={`pixel-badge ${remaining <= 5 ? 'battle-pulse' : ''}`} style={{ ...styles.timer, ...(remaining <= 5 ? styles.timerUrgent : null) }} aria-label={`剩 ${remaining} 秒`}>⏱ {remaining}</span>
+          )}
         </div>
 
-        <div style={styles.qBox}>
+        {gotIt && <Confetti burstKey={`${gameId}-${qIndex}`} />}
+        <div key={`q-${qIndex}`} className="battle-pop" style={styles.qBox}>
           {current.imageUrl && <img src={current.imageUrl} alt="題目附圖" style={styles.qImage} />}
           <div style={styles.qText}>{current.content}</div>
         </div>
@@ -165,8 +185,8 @@ const BattlePlayer = ({ user, battle, onLeave }) => {
             const isMine = myChoice === opt;
             return (
               <button
-                key={opt}
-                className={`pixel-btn btn-paper ${isMine ? 'is-pressed' : ''} ${locked ? 'is-locked' : ''}`}
+                key={`${qIndex}-${opt}`}
+                className={`pixel-btn btn-paper ${isMine ? 'is-pressed' : ''} ${locked ? 'is-locked' : ''} ${isCorrect ? 'battle-correct' : reveal && isMine ? 'battle-shake' : 'battle-option-in'}`}
                 style={{ ...styles.optBtn, ...(isCorrect ? styles.optCorrect : null), ...(reveal && isMine && !isCorrect ? styles.optWrong : null) }}
                 aria-pressed={isMine}
                 aria-disabled={locked}
@@ -189,18 +209,12 @@ const BattlePlayer = ({ user, battle, onLeave }) => {
                 : <div style={styles.hint}>點一個答案就會直接送出，越快答對分數越高！</div>
           )}
           {reveal && (
-            <div className="answer-stamp" style={{ ...styles.resultBar, ...(gotIt ? styles.resultCorrect : styles.resultWrong) }}>
-              {gotIt ? `⭕ 答對了！+${myGain} 分` : myChoice ? '❌ 答錯了' : '⏰ 這題沒有作答'}
+            <div className={gotIt ? 'answer-stamp' : 'battle-shake'} style={{ ...styles.resultBar, ...(gotIt ? styles.resultCorrect : styles.resultWrong) }}>
+              {gotIt ? <>⭕ 答對了！<span className="battle-float-up" style={styles.gain}>+{myGain}</span></> : myChoice ? '❌ 答錯了' : '⏰ 這題沒有作答'}
               {me?.rank ? `・目前第 ${me.rank} 名` : ''}
             </div>
           )}
-          {reveal && mode === 'team' && battle.teams && (
-            <div style={styles.teamRow}>
-              {['red', 'blue'].map(t => (
-                <span key={t} style={{ ...styles.teamPill, backgroundColor: TEAM_COLORS[t] }}>{TEAM_LABELS[t]} 平均 {battle.teams[t].avg}</span>
-              ))}
-            </div>
-          )}
+          {reveal && mode === 'team' && battle.teams && <TeamBattleBar teams={battle.teams} />}
           {reveal && <div style={styles.hint}>{REVEAL_SECONDS} 秒後{qIndex + 1 < battle.questionCount ? '下一題' : '公布結果'}...</div>}
         </div>
       </div>
@@ -216,7 +230,13 @@ const styles = {
   waitBox: { padding: '14px', fontSize: '1.25rem', fontWeight: 'bold' },
   teamBanner: { padding: '14px', marginBottom: '20px', border: '4px solid #4a4a4a', color: '#fff', fontSize: '1.6rem', fontWeight: 'bold', textShadow: '1px 0 #4a4a4a, -1px 0 #4a4a4a, 0 1px #4a4a4a, 0 -1px #4a4a4a' },
   teamPill: { padding: '4px 10px', color: '#fff', fontWeight: 'bold', border: '3px solid #4a4a4a', textShadow: '1px 0 #4a4a4a, -1px 0 #4a4a4a, 0 1px #4a4a4a, 0 -1px #4a4a4a' },
-  teamRow: { display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' },
+  meCard: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', marginBottom: '16px' },
+  meName: { fontSize: '1.4rem', fontWeight: 'bold' },
+  lobbyGrid: { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '10px', margin: '16px 0' },
+  lobbyTile: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', width: '64px' },
+  lobbyName: { fontSize: '0.85rem', fontWeight: 'bold', wordBreak: 'break-all' },
+  timerUrgent: { backgroundColor: '#b97a7a', color: '#fff' },
+  gain: { display: 'inline-block', margin: '0 6px', fontSize: '1.6rem' },
   actionBtn: { padding: '14px', fontSize: 'clamp(1.2rem, 4.5vw, 1.5rem)', width: '100%', minHeight: '56px' },
 
   playHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', marginBottom: '12px' },
