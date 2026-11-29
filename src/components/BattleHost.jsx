@@ -248,7 +248,11 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
   const units = useMemo(() => [...new Set(questionBank.filter(q => (q.subject || '未分類') === subject).map(q => q.unit || '未分類'))], [questionBank, subject]);
   const availableCount = useMemo(() => filterQuestionsForBattle(questionBank, subject, unit).length, [questionBank, subject, unit]);
   const excludedIds = useMemo(() => [...absentIds], [absentIds]);
-  const expectedPlayers = useMemo(() => students.filter(s => isEligibleForBattle({ group: groupFilter, excludedIds }, s.id, s.email)), [students, groupFilter, excludedIds]);
+  // 開房前依後台目前的群組預覽；開房後以房間存下的對象為準（老師離開再回來、群組被切換也不會變）
+  const expectedPlayers = useMemo(() => {
+    const target = game ? { group: game.group, excludedIds: game.excludedIds || [] } : { group: groupFilter, excludedIds };
+    return students.filter(s => isEligibleForBattle(target, s.id, s.email));
+  }, [students, game, groupFilter, excludedIds]);
 
   const createGame = async () => {
     setError(null);
@@ -349,7 +353,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
 
   const header = (
     <div style={styles.headerRow}>
-      <span className="pixel-tag">{game.mode === 'team' ? '🔴🔵 團體組' : '🙋 個人組'}・{game.subject}{game.unit !== 'ALL' ? `－${game.unit}` : ''}・每題 {game.timeLimit} 秒</span>
+      <span className="pixel-tag">{game.mode === 'team' ? '🔴🔵 團體組' : '🙋 個人組'}・{game.subject}{game.unit !== 'ALL' ? `－${game.unit}` : ''}・每題 {game.timeLimit} 秒・對象：{GROUP_LABELS[game.group] || '全部'}</span>
       {status !== 'ended' && (
         <button className="pixel-btn btn-red" style={styles.smallBtn} onClick={() => {
           if (status === 'lobby') { if (window.confirm('確定取消這個房間？學生會回到主頁。')) closeRoom(); }
