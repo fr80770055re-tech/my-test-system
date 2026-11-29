@@ -5,6 +5,7 @@ import { db } from '../firebase';
 // =========================================================================
 // 🌟 1. 圖片與資源匯入 
 // =========================================================================
+import BattleHost from './BattleHost';
 import { SHOP_ITEMS, DEFAULT_BASE_URL, moneyIconImg, getAccessoryLayerStyle } from '../data/shopItems';
 
 // =========================================================================
@@ -262,7 +263,8 @@ const TeacherDashboard = ({ user }) => {
   useEffect(() => {
     let unsubStudents = () => {};
     let unsubAttendance = () => {};
-    if (activeTab === 'dojo') {
+    // 🌟 搶答對抗也需要學生名單與缺席名單（決定要拉誰進場）
+    if (activeTab === 'dojo' || activeTab === 'battle') {
       unsubStudents = onSnapshot(collection(db, "users"), (snapshot) => {
         let stList = [];
         snapshot.forEach((doc) => stList.push({ id: doc.id, ...doc.data() }));
@@ -860,7 +862,13 @@ const TeacherDashboard = ({ user }) => {
         <button className={`pixel-btn ${activeTab==='list' ? 'btn-blue' : 'btn-gray'}`} style={styles.tabBtn} onClick={()=>setActiveTab('list')}>📚 題庫總覽</button>
         <button className={`pixel-btn ${activeTab==='analytics' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='analytics'?'#4a4a4a':''}} onClick={()=>setActiveTab('analytics')}>📊 數據分析</button>
         <button className={`pixel-btn ${activeTab==='settings' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='settings'?'#4a4a4a':''}} onClick={()=>setActiveTab('settings')}>⚙️ 系統設定</button>
+        <button className={`pixel-btn ${activeTab==='battle' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='battle'?'#4a4a4a':''}} onClick={()=>setActiveTab('battle')}>⚔️ 搶答對抗</button>
       </div>
+
+      {/* --- ⚔️ 搶答對抗：參加對象沿用「班級經營」目前選的群組，排除今日缺席生 --- */}
+      {activeTab === 'battle' && (
+        <BattleHost students={students} absentIds={absentIds} groupFilter={groupFilter} />
+      )}
 
       {/* --- 🌟 Dojo 班級經營區塊 --- */}
       {activeTab === 'dojo' && (

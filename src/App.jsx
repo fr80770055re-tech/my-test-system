@@ -6,10 +6,13 @@ import StudentHome from './components/StudentHome';
 // 🌟 正式測驗與老師後台點進去才下載，學生登入頁、主頁不用先載入這些程式
 const Quiz = lazy(() => import('./components/Quiz'));
 const TeacherDashboard = lazy(() => import('./components/TeacherDashboard'));
+const BattlePlayer = lazy(() => import('./components/BattlePlayer'));
 const PageLoading = () => <div style={{ padding: '40px', textAlign: 'center', fontSize: '1.5rem', color: '#4a4a4a' }}>⏳ 載入中...</div>;
 import { useVersionCheck } from './hooks/useVersionCheck';
 import { isEmbeddedInAppBrowser } from './utils/browserDetect';
 import { useIsMobile } from './hooks/useIsMobile';
+import { useLiveBattle } from './hooks/useLiveBattle';
+import { isEligibleForBattle } from './utils/battle';
 
 import './index.css'; 
 
@@ -78,6 +81,19 @@ function MainApp() {
   const TEACHER_EMAIL = "fr80770055re@gmail.com"; 
   const isTeacher = currentUser && currentUser.email === TEACHER_EMAIL;
 
+  // 🌟 老師開了搶答對抗房間，而且這位學生在參加名單裡：不管在做什麼都直接跳進對抗
+  const liveBattle = useLiveBattle(!!currentUser && !isTeacher);
+  const [leftBattleId, setLeftBattleId] = useState(null); // 結算後按「回主頁」的那一場，不再拉回去
+  const inBattle = !!liveBattle && liveBattle.id !== leftBattleId
+    && isEligibleForBattle(liveBattle, currentUser?.uid, currentUser?.email);
+
+  // 跳進對抗時，原本的測驗或遊戲直接作廢；對抗結束後回到學生主頁
+  const [wasInBattle, setWasInBattle] = useState(inBattle);
+  if (inBattle !== wasInBattle) {
+    setWasInBattle(inBattle);
+    if (inBattle) setCurrentView('studentHome');
+  }
+
   if (!currentUser && isInAppBrowser) {
     return (
       <div style={{ height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', backgroundColor: '#f2efeb' }}>
@@ -103,7 +119,7 @@ function MainApp() {
     // 🌟 完全移除黑邊，改為全螢幕滿版的淺色背景
     <div style={{ width: '100%', minHeight: '100vh', backgroundColor: '#f2efeb' }}>
       {/* 作答中不顯示，免得孩子答到一半按重新整理，進度就不見了 */}
-      {hasUpdate && !updateDismissed && currentView !== 'quiz' && (
+      {hasUpdate && !updateDismissed && currentView !== 'quiz' && !inBattle && (
         <div style={{
           position: 'fixed', top: 0, left: 0, right: 0, zIndex: 2000,
           display: 'flex', justifyContent: 'center', alignItems: 'center', gap: isMobile ? '8px' : '15px', flexWrap: 'wrap',
@@ -151,7 +167,13 @@ function MainApp() {
             <button className="pixel-btn btn-red" onClick={() => setShowLogoutConfirm(true)} style={{ minHeight: '44px', padding: '5px 12px', fontSize: '1rem', flexShrink: 0 }}>登出</button>
           </div>
 
-          {currentView === "studentHome" && (
+          {inBattle && (
+            <Suspense fallback={<PageLoading />}>
+              <BattlePlayer user={currentUser} battle={liveBattle} onLeave={() => setLeftBattleId(liveBattle.id)} />
+            </Suspense>
+          )}
+
+          {currentView === "studentHome" && !inBattle && (
             <StudentHome 
               user={currentUser} 
               initialTab={homeTab}
@@ -164,7 +186,7 @@ function MainApp() {
           )}
           
           <Suspense fallback={<PageLoading />}>
-            {currentView === "quiz" && (
+            {currentView === "quiz" && !inBattle && (
               <Quiz 
                 user={currentUser} 
                 config={quizConfig}
