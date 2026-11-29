@@ -12,6 +12,8 @@ import { useVersionCheck } from './hooks/useVersionCheck';
 import { isEmbeddedInAppBrowser } from './utils/browserDetect';
 import { useIsMobile } from './hooks/useIsMobile';
 import { useLiveBattle } from './hooks/useLiveBattle';
+import { signOut } from 'firebase/auth';
+import { auth } from './firebase';
 import { isEligibleForBattle } from './utils/battle';
 
 import './index.css'; 
@@ -74,6 +76,8 @@ function MainApp() {
 
   const handleLogout = () => {
     setShowLogoutConfirm(false);
+    // 🌟 真的登出 Firebase，下一位使用這台平板的人才不會沿用上一個帳號的身分
+    signOut(auth).catch(e => console.error('登出失敗', e));
     setCurrentUser(null);
     setCurrentView("studentHome");
   };

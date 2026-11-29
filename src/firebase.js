@@ -19,3 +19,5 @@ export const db = getFirestore(app);
 
 // 🌟 3. 新增 Google 登入的 Provider
 export const provider = new GoogleAuthProvider();
+// 🌟 每次登入都讓 Google 跳出「選擇帳號」，共用平板才能換成自己的帳號
+provider.setCustomParameters({ prompt: 'select_account' });
