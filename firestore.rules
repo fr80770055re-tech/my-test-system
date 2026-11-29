@@ -1,0 +1,106 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function isTeacher() {
+      return signedIn() && request.auth.token.email == 'fr80770055re@gmail.com';
+    }
+    function myEmail() {
+      return request.auth.token.email;
+    }
+
+    match /users/{userId} {
+      function isValidMigration() {
+        let src = get(/databases/$(database)/documents/users/$(request.resource.data.migratedFrom)).data;
+        return src.email == myEmail()
+          && src.get('coins', 0) == request.resource.data.get('coins', 0)
+          && src.get('owned_items', []) == request.resource.data.get('owned_items', []);
+      }
+
+      // 學生：讀自己的文件，或老師預先建立、email 跟自己相同的文件（綁定帳號用）
+      allow read: if isTeacher()
+        || (signedIn() && (userId == request.auth.uid || resource.data.email == myEmail()));
+
+      // 新建：全新帳號必須 0 金幣；從老師建立的文件搬資料時，金幣與道具必須與原文件一致
+      allow create: if isTeacher() || (signedIn()
+        && userId == request.auth.uid
+        && request.resource.data.email == myEmail()
+        && (request.resource.data.get('coins', 0) == 0 || isValidMigration()));
+
+      // 學生只能改遊戲欄位；金幣不可為負，單次最多增加 1000
+      allow update: if isTeacher() || (signedIn()
+        && userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['coins', 'owned_items', 'equipped', 'last_quiz_time', 'stats', 'vocab', 'badges'])
+        && request.resource.data.get('coins', 0) is number
+        && request.resource.data.get('coins', 0) >= 0
+        && request.resource.data.get('coins', 0) - resource.data.get('coins', 0) <= 1000);
+
+      // 學生只能刪除「老師建立、email 是自己」的舊文件（搬完資料後）
+      allow delete: if isTeacher()
+        || (signedIn() && userId != request.auth.uid && resource.data.email == myEmail());
+    }
+
+    match /questions/{id} {
+      allow read: if signedIn();
+      allow write: if isTeacher();
+    }
+
+    match /settings/{id} {
+      allow read: if signedIn();
+      allow write: if isTeacher();
+    }
+
+    match /quiz_logs/{id} {
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow read, update, delete: if isTeacher();
+    }
+
+    match /quiz_sessions/{id} {
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow read, update, delete: if isTeacher();
+    }
+
+    // ===== 搶答對抗 =====
+    match /battles/{gameId} {
+      // 房間狀態：登入的人都能看，只有老師能開房、出題、結算
+      allow read: if signedIn();
+      allow write: if isTeacher();
+
+      // 整副題目與正解：只有老師看得到，學生無法偷看答案
+      match /secret/{docId} {
+        allow read, write: if isTeacher();
+      }
+
+      // 玩家：學生只能用自己的帳號進場（只能寫名字），隊伍、分數、名次由老師端寫入
+      match /players/{uid} {
+        allow read: if signedIn();
+        allow create: if isTeacher() || (signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'joinedAt'])
+          && request.resource.data.uid == uid
+          && request.resource.data.joinedAt == request.time);
+        allow update, delete: if isTeacher();
+      }
+
+      // 作答：學生只能在「出題中」替自己的「目前這一題」送一次答案，送出後不能改
+      match /answers/{answerId} {
+        allow read: if isTeacher()
+          || (signedIn() && resource.data.uid == request.auth.uid);
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['uid', 'qIndex', 'choice', 'answeredAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.qIndex is int
+          && answerId == request.auth.uid + '_' + string(request.resource.data.qIndex)
+          && request.resource.data.choice in ['A', 'B', 'C', 'D']
+          && request.resource.data.answeredAt == request.time
+          && get(/databases/$(database)/documents/battles/$(gameId)).data.status == 'question'
+          && get(/databases/$(database)/documents/battles/$(gameId)).data.qIndex == request.resource.data.qIndex;
+        allow update, delete: if false;
+      }
+    }
+  }
+}
