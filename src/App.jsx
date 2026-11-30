@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useState } from 'react';
+import TitleText from './components/TitleText';
 import Login from './components/login';
 import PixelDialog from './components/PixelDialog';
 import StudentHome from './components/StudentHome';
@@ -35,7 +36,7 @@ class ErrorBoundary extends React.Component {
       return (
         <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', backgroundColor: '#f2efeb', fontFamily: 'var(--app-font)', color: '#4a4a4a' }}>
           <div className="pixel-card" style={{ width: '100%', maxWidth: '440px', padding: '24px', textAlign: 'center' }}>
-            <h2 style={{ fontSize: '1.8rem', margin: '0 0 12px' }}>😅 糟糕，畫面卡住了</h2>
+            <h2 style={{ fontSize: '1.8rem', margin: '0 0 12px' }}>😅 <TitleText text="糟糕，畫面卡住了" /></h2>
             <p style={{ fontSize: '1.2rem', lineHeight: 1.5, margin: '0 0 20px' }}>按下面的按鈕再試一次。<br />如果一直出現，請告訴老師。</p>
             <button className="pixel-btn btn-blue" style={{ width: '100%', minHeight: '56px', fontSize: '1.4rem' }} onClick={() => window.location.reload()}>
               🔄 再試一次
@@ -102,7 +103,7 @@ function MainApp() {
     return (
       <div style={{ height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', backgroundColor: '#f2efeb' }}>
         <div className="pixel-card" style={{ backgroundColor: '#fff', padding: 'clamp(20px, 6vw, 50px)', textAlign: 'center', maxWidth: '90%', fontFamily: 'var(--app-font)' }}>
-          <h1 style={{ fontSize: 'clamp(1.8rem, 7vw, 2.5rem)', color: '#4a4a4a', marginBottom: '20px' }}>⚠️ 請切換瀏覽器</h1>
+          <h1 style={{ fontSize: 'clamp(1.8rem, 7vw, 2.5rem)', color: '#4a4a4a', marginBottom: '20px' }}>⚠️ <TitleText text="請切換瀏覽器" /></h1>
           <p style={{ fontSize: '1.2rem', color: '#4a4a4a', marginBottom: '20px', lineHeight: '1.5' }}>
             目前這個畫面是被 LINE、Facebook 或某些「掃 QR Code」App 內建的瀏覽器打開的，安全限制下無法登入 Google 帳號。
           </p>

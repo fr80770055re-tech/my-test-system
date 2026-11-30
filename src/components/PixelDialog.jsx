@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import TitleText from './TitleText';
 
 // 🌟 像素風對話框：取代瀏覽器原生的 confirm／alert，風格才不會斷掉
 // 按 Esc 或點背景會呼叫 onClose；打開時自動聚焦（data-autofocus 優先，否則第一顆按鈕）
@@ -51,7 +52,7 @@ const PixelDialog = ({ title, children, actions, onClose }) => {
         style={styles.panel}
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 style={styles.title}>{title}</h3>
+        <h3 style={styles.title}><TitleText text={title} /></h3>
         <div style={styles.body}>{children}</div>
         <div style={styles.actions}>{actions}</div>
       </div>

@@ -1,5 +1,5 @@
 // 🌟 標題圖：用 justfont「chalkdayfont」在本機排好字後輸出的 PNG（字型授權允許做成網站圖片素材，但不能把字型檔放上網站）。
-// 要新增標題：在 scripts/title-images.json 加一筆，依 scripts/README-title-images.md 重新產生圖片，再把這裡補上。
+// 這個檔案由 scripts/title-images/gen-map.py 產生；要新增標題請看 scripts/README-title-images.md。
 
 import t0 from '../assets/titles/app_name.png';
 import t1 from '../assets/titles/my_style.png';
@@ -27,6 +27,23 @@ import t22 from '../assets/titles/wrong_top5.png';
 import t23 from '../assets/titles/red_win.png';
 import t24 from '../assets/titles/blue_win.png';
 import t25 from '../assets/titles/tie.png';
+import t26 from '../assets/titles/role.png';
+import t27 from '../assets/titles/accessory.png';
+import t28 from '../assets/titles/subject.png';
+import t29 from '../assets/titles/unit.png';
+import t30 from '../assets/titles/mode.png';
+import t31 from '../assets/titles/current_group.png';
+import t32 from '../assets/titles/whole_class.png';
+import t33 from '../assets/titles/seat_settings.png';
+import t34 from '../assets/titles/question_bank.png';
+import t35 from '../assets/titles/waiting_room.png';
+import t36 from '../assets/titles/seconds_per_q.png';
+import t37 from '../assets/titles/question_count.png';
+import t38 from '../assets/titles/chinese_quiz.png';
+import t39 from '../assets/titles/math_quiz.png';
+import t40 from '../assets/titles/leave_quiz.png';
+import t41 from '../assets/titles/screen_stuck.png';
+import t42 from '../assets/titles/switch_browser.png';
 
 // 文字 → { src, ratio }（ratio = 寬 / 高，用來決定圖片在畫面上的寬度）
 export const TITLE_IMAGES = {
@@ -56,4 +73,21 @@ export const TITLE_IMAGES = {
   "紅隊獲勝！": { src: t23, ratio: 4.542 },
   "藍隊獲勝！": { src: t24, ratio: 4.469 },
   "雙方平手！": { src: t25, ratio: 4.542 },
+  "人物角色": { src: t26, ratio: 3.729 },
+  "飾品配件": { src: t27, ratio: 3.948 },
+  "科目": { src: t28, ratio: 1.750 },
+  "單元": { src: t29, ratio: 1.844 },
+  "模式": { src: t30, ratio: 1.875 },
+  "目前群組：": { src: t31, ratio: 4.323 },
+  "全班：": { src: t32, ratio: 2.490 },
+  "座位表設定：": { src: t33, ratio: 5.521 },
+  "已建立的題庫": { src: t34, ratio: 5.771 },
+  "等待室": { src: t35, ratio: 2.792 },
+  "每題秒數": { src: t36, ratio: 3.938 },
+  "題數": { src: t37, ratio: 1.938 },
+  "國語測驗": { src: t38, ratio: 3.885 },
+  "數學測驗": { src: t39, ratio: 3.979 },
+  "要離開測驗嗎？": { src: t40, ratio: 6.594 },
+  "糟糕，畫面卡住了": { src: t41, ratio: 7.698 },
+  "請切換瀏覽器": { src: t42, ratio: 5.823 },
 };

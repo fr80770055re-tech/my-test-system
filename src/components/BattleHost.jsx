@@ -436,7 +436,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
       <div className="pixel-card" style={styles.card}>
         {header}
         {hostWarning}
-        <h3 style={styles.title}><Ico n="lobby" /> 等待室：已進場 {players.length} 人</h3>
+        <h3 style={styles.title}><Ico n="lobby" /> <TitleText text="等待室" />：已進場 {players.length} 人</h3>
         {game.mode === 'team' ? (
           <div style={styles.teamColumns}>
             {['red', 'blue'].map(team => (
@@ -549,7 +549,7 @@ const PlayerTile = ({ player }) => (
 
 const Field = ({ label, children }) => (
   <div style={styles.field}>
-    <div style={styles.label}>{label}</div>
+    <div style={styles.label}><TitleText text={label} /></div>
     {children}
   </div>
 );

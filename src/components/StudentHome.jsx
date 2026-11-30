@@ -396,17 +396,17 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
       )}
 
       <div style={styles.quizPanel}>
-        {renderToggle('✏️ 科目', [{ value: '國語', label: '國語' }, { value: '數學', label: '數學' }], selectedSubject, setSelectedSubject)}
+        {renderToggle(<>✏️ <TitleText text="科目" /></>, [{ value: '國語', label: '國語' }, { value: '數學', label: '數學' }], selectedSubject, setSelectedSubject)}
 
         <label style={styles.fieldset}>
-          <span style={styles.legend}>📖 單元</span>
+          <span style={styles.legend}>📖 <TitleText text="單元" /></span>
           <select className="pixel-select" value={selectedUnit} onChange={(e) => setSelectedUnit(e.target.value)}>
             <option value="ALL">🔀 全部單元混合</option>
             {availableUnits.map(u => <option key={u} value={u}>{u}</option>)}
           </select>
         </label>
 
-        {renderToggle('🎮 模式', [
+        {renderToggle(<>🎮 <TitleText text="模式" /></>, [
           { value: 'formal', label: '正式測驗', note: '賺金幣' },
           { value: 'practice', label: '練習', note: sysSettings.practiceReward > 0 ? `+${sysSettings.practiceReward} 金幣` : '隨時可玩' },
         ], quizMode, setQuizMode)}
@@ -592,12 +592,12 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
         <div ref={shopCardRef} className="pixel-card" style={{ ...styles.shopCard, scrollMarginTop: '72px' }}>
           <h3 style={styles.cardTitle}>🛍️ <TitleText text="造型商城" /></h3>
 
-          <h4 style={styles.sectionTitle}><span className="pixel-tag">🧑‍🤝‍🧑 人物角色</span></h4>
+          <h4 style={styles.sectionTitle}><span className="pixel-tag">🧑‍🤝‍🧑 <TitleText text="人物角色" /></span></h4>
           {renderShopGrid('base')}
 
           <hr style={styles.divider} />
 
-          <h4 style={styles.sectionTitle}><span className="pixel-tag">🎀 飾品配件</span></h4>
+          <h4 style={styles.sectionTitle}><span className="pixel-tag">🎀 <TitleText text="飾品配件" /></span></h4>
           {accessoryHint}
           {renderShopGrid('accessory')}
         </div>

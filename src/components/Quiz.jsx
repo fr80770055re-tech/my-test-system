@@ -228,7 +228,7 @@ const Quiz = ({ user, config, onBack }) => {
     <div style={styles.container}>
       {gameState === 'menu' && (
         <div className="pixel-card" style={styles.card}>
-          <h2 style={styles.title}>📝 {subject}測驗{unit !== 'ALL' && ` - ${unit}`}</h2>
+          <h2 style={styles.title}>📝 <TitleText text={`${subject}測驗`} />{unit !== 'ALL' && ` - ${unit}`}</h2>
           <p style={styles.lead}>準備好了嗎？</p>
           <ul style={styles.ruleList}>
             <li>🎯 每題選好答案，再按「確定」</li>

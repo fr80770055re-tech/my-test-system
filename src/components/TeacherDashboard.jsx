@@ -878,7 +878,7 @@ const TeacherDashboard = ({ user }) => {
 
           {/* 🌟 群組切換：五年忠班（Email 前綴 typs111）／其他使用者／全部，下方列表、座位表、抽籤、全班加扣分都只作用在這個群組 */}
           <div style={{display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '15px', flexWrap: 'wrap'}}>
-            <span style={{fontWeight: 'bold', color: '#4a4a4a', fontSize: '1.2rem'}}>👥 目前群組：</span>
+            <span style={{fontWeight: 'bold', color: '#4a4a4a', fontSize: '1.2rem'}}>👥 <TitleText text="目前群組：" /></span>
             <button className={`pixel-btn ${groupFilter === 'zhong' ? 'btn-yellow' : 'btn-gray'}`} style={{color: '#4a4a4a', padding: '8px 15px'}} onClick={() => setGroupFilter('zhong')}>
               五年忠班（{students.filter(s => isZhongClassEmail(s.email)).length}）
             </button>
@@ -941,7 +941,7 @@ const TeacherDashboard = ({ user }) => {
               <button className="pixel-btn btn-blue" style={{padding: '10px 20px', fontSize: '1.2rem'}} onClick={() => setShowTimer(true)}>⏱️ 倒數計時</button>
               
               <div style={{borderLeft: '2px solid #ccc', height: '30px', margin: '0 10px'}}></div>
-              <span style={{fontWeight: 'bold', color: '#4a4a4a', fontSize: '1.2rem'}}>全班：</span>
+              <span style={{fontWeight: 'bold', color: '#4a4a4a', fontSize: '1.2rem'}}><TitleText text="全班：" /></span>
               <div style={{display: 'flex', gap: '5px'}}>
                 <button className="pixel-btn btn-blue" style={{padding: '5px 10px', fontSize: '1rem'}} onClick={() => handleUpdateCoins('all', 1)}>+1</button>
                 <button className="pixel-btn btn-blue" style={{padding: '5px 10px', fontSize: '1rem'}} onClick={() => handleUpdateCoins('all', 5)}>+5</button>
@@ -962,7 +962,7 @@ const TeacherDashboard = ({ user }) => {
             <div>
               {/* 座位表工具列 */}
               <div style={{display: 'flex', gap: '15px', marginBottom: '15px', alignItems: 'center', flexWrap: 'wrap', backgroundColor: '#e8e8e8', padding: '15px', borderRadius: '10px', border: '3px solid #b2bec3'}}>
-                <span style={{fontWeight: 'bold', color: '#4a4a4a', fontSize: '1.2rem'}}>⚙️ 座位表設定：</span>
+                <span style={{fontWeight: 'bold', color: '#4a4a4a', fontSize: '1.2rem'}}>⚙️ <TitleText text="座位表設定：" /></span>
                 
                 <div style={{display: 'flex', alignItems: 'center', gap: '5px'}}>
                   <label style={{fontWeight: 'bold'}}>直欄數：</label>
@@ -1123,7 +1123,7 @@ const TeacherDashboard = ({ user }) => {
       {/* --- 題庫總覽 --- */}
       {activeTab === 'list' && (
         <div className="pixel-card" style={styles.card}>
-          <h3 style={styles.sectionTitle}>📚 已建立的題庫 ({filteredQuestions.length} / {questionsList.length} 題)</h3>
+          <h3 style={styles.sectionTitle}>📚 <TitleText text="已建立的題庫" /> ({filteredQuestions.length} / {questionsList.length} 題)</h3>
 
           {/* 🌟 科目／單元篩選器，方便從大量題庫中快速找到特定課別 */}
           <div style={{display: 'flex', gap: '15px', flexWrap: 'wrap', marginBottom: '20px', padding: '15px', backgroundColor: '#e8e8e8', borderRadius: '10px', border: '3px solid #b2bec3'}}>
