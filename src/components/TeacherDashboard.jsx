@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import TitleText from './TitleText';
 import { collection, addDoc, getDocs, deleteDoc, doc, getDoc, setDoc, updateDoc, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../firebase'; 
 
@@ -6,6 +7,7 @@ import { db } from '../firebase';
 // 🌟 1. 圖片與資源匯入 
 // =========================================================================
 import BattleHost from './BattleHost';
+import { BATTLE_ICONS } from '../data/battleIcons';
 import { SHOP_ITEMS, DEFAULT_BASE_URL, moneyIconImg, getAccessoryLayerStyle } from '../data/shopItems';
 
 // =========================================================================
@@ -852,7 +854,7 @@ const TeacherDashboard = ({ user }) => {
         .dojo-deduct { color: #e74c3c; }
       `}</style>
 
-      <h2 style={styles.pageTitle}>👩‍🏫 教師控制台</h2>
+      <h2 style={styles.pageTitle}>👩‍🏫 <TitleText text="教師控制台" /></h2>
 
       {/* 導覽列 */}
       <div style={styles.tabContainer}>
@@ -862,7 +864,7 @@ const TeacherDashboard = ({ user }) => {
         <button className={`pixel-btn ${activeTab==='list' ? 'btn-blue' : 'btn-gray'}`} style={styles.tabBtn} onClick={()=>setActiveTab('list')}>📚 題庫總覽</button>
         <button className={`pixel-btn ${activeTab==='analytics' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='analytics'?'#4a4a4a':''}} onClick={()=>setActiveTab('analytics')}>📊 數據分析</button>
         <button className={`pixel-btn ${activeTab==='settings' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='settings'?'#4a4a4a':''}} onClick={()=>setActiveTab('settings')}>⚙️ 系統設定</button>
-        <button className={`pixel-btn ${activeTab==='battle' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='battle'?'#4a4a4a':''}} onClick={()=>setActiveTab('battle')}>⚔️ 搶答對抗</button>
+        <button className={`pixel-btn ${activeTab==='battle' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='battle'?'#4a4a4a':''}} onClick={()=>setActiveTab('battle')}><img src={BATTLE_ICONS.battle} alt="" style={{ width: '1.2em', height: '1.2em', verticalAlign: '-0.2em' }} /> 搶答對抗</button>
       </div>
 
       {/* --- ⚔️ 搶答對抗：參加對象沿用「班級經營」目前選的群組，排除今日缺席生 --- */}
@@ -1008,7 +1010,7 @@ const TeacherDashboard = ({ user }) => {
       {/* --- CSV 匯入 --- */}
       {activeTab === 'import' && (
         <div className="pixel-card" style={styles.card}>
-          <h3 style={styles.sectionTitle}>📂 匯入題庫 CSV</h3>
+          <h3 style={styles.sectionTitle}>📂 <TitleText text="匯入題庫 CSV" /></h3>
 
           {/* 🌟 CSV 格式說明 + 範例檔下載，避免老師猜欄位格式 */}
           <div style={{padding: '15px', backgroundColor: '#e8f4f8', border: '3px dashed #6e85b7', borderRadius: '10px', marginBottom: '20px', textAlign: 'left'}}>
@@ -1053,7 +1055,7 @@ const TeacherDashboard = ({ user }) => {
       {/* --- 單題圖文新增 --- */}
       {activeTab === 'add' && (
         <form className="pixel-card" style={styles.card} onSubmit={handleManualSubmit}>
-           <h3 style={styles.sectionTitle}>➕ 新增圖文題目</h3>
+           <h3 style={styles.sectionTitle}>➕ <TitleText text="新增圖文題目" /></h3>
            <div style={{...styles.inputGroup, textAlign: 'left'}}>
              <label style={styles.label}>選擇科目：</label>
              <select style={styles.input} value={subject} onChange={(e) => setSubject(e.target.value)}>
@@ -1200,7 +1202,7 @@ const TeacherDashboard = ({ user }) => {
           </div>
 
           <div className="pixel-card" style={styles.card}>
-            <h3 style={styles.sectionTitle}>📅 測驗場次紀錄（初測 vs 最終分數）</h3>
+            <h3 style={styles.sectionTitle}>📅 <TitleText text="測驗場次紀錄（初測 vs 最終分數）" /></h3>
             <p style={{fontSize:'1.1rem', color:'#7f8c8d'}}>每一列代表一次完整的測驗（含最多兩次作答機會），可看出學生經過複習後的進步幅度。</p>
             <div style={{overflowX: 'auto'}}>
               <table style={{width: '100%', borderCollapse: 'collapse', marginTop: '10px', fontSize:'1.1rem', backgroundColor:'#fff', border:'4px solid #4a4a4a'}}>
@@ -1240,7 +1242,7 @@ const TeacherDashboard = ({ user }) => {
           </div>
 
           <div className="pixel-card" style={styles.card}>
-            <h3 style={styles.sectionTitle}>🧑‍🎓 各生測驗情形</h3>
+            <h3 style={styles.sectionTitle}>🧑‍🎓 <TitleText text="各生測驗情形" /></h3>
             <p style={{fontSize:'1.1rem', color:'#7f8c8d'}}>掌握每位學生的總作答量與整體答對率。</p>
             <table style={{width: '100%', borderCollapse: 'collapse', marginTop: '10px', fontSize:'1.2rem', backgroundColor:'#fff', border:'4px solid #4a4a4a'}}>
               <thead>
@@ -1272,7 +1274,7 @@ const TeacherDashboard = ({ user }) => {
           </div>
 
           <div className="pixel-card" style={styles.card}>
-            <h3 style={styles.sectionTitle}>📊 單題錯題排行榜 (首答錯誤率)</h3>
+            <h3 style={styles.sectionTitle}>📊 <TitleText text="單題錯題排行榜 (首答錯誤率)" /></h3>
             <p style={{fontSize:'1.1rem', color:'#7f8c8d'}}>此數據追蹤學生「第一次作答」的錯誤率，幫助找出需要重點補強的概念。</p>
             
             <table style={{width: '100%', borderCollapse: 'collapse', marginTop: '10px', fontSize:'1.2rem', backgroundColor:'#fff', border:'4px solid #4a4a4a'}}>
@@ -1314,7 +1316,7 @@ const TeacherDashboard = ({ user }) => {
       {/* --- 🌟 系統設定 --- */}
       {activeTab === 'settings' && (
         <div className="pixel-card" style={styles.card}>
-          <h3 style={styles.sectionTitle}>⚙️ 系統設定</h3>
+          <h3 style={styles.sectionTitle}>⚙️ <TitleText text="系統設定" /></h3>
 
           {isLoadingSettings ? (
             <p style={{textAlign: 'center', padding: '20px'}}>⏳ 讀取設定中...</p>
@@ -1364,7 +1366,7 @@ const TeacherDashboard = ({ user }) => {
       {showTimer && (
         <div style={styles.modalOverlay}>
           <div className="pixel-card" style={styles.modalContent}>
-            <h3 style={styles.sectionTitle}>⏱️ 倒數計時</h3>
+            <h3 style={styles.sectionTitle}>⏱️ <TitleText text="倒數計時" /></h3>
             
             <div style={{fontSize: '5rem', fontWeight: 'bold', color: timeLeft === 0 ? '#e74c3c' : '#4a4a4a', textAlign: 'center', margin: '20px 0'}}>
               {formatTime(timeLeft)}
@@ -1412,7 +1414,7 @@ const TeacherDashboard = ({ user }) => {
       {showPicker && (
         <div style={styles.modalOverlay}>
           <div className="pixel-card" style={{...styles.modalContent, textAlign: 'center'}}>
-            <h3 style={styles.sectionTitle}>🎲 命運抽籤</h3>
+            <h3 style={styles.sectionTitle}>🎲 <TitleText text="命運抽籤" /></h3>
             
             <div style={{margin: '30px auto', width: '200px', height: '200px', backgroundColor: '#e8e8e8', borderRadius: '20px', border: '5px solid #6e85b7', position: 'relative', overflow: 'hidden'}}>
               {displayStudent ? (
@@ -1457,7 +1459,7 @@ const TeacherDashboard = ({ user }) => {
 
 const styles = {
   // 🌟 將 maxWidth 改回 100%，這會讓卡片隨大螢幕無限延伸排版
-  container: { maxWidth: '100%', margin: '0 auto', padding: '20px 40px', fontFamily: '"tearsfont-1.2", "Microsoft JhengHei", sans-serif' },
+  container: { maxWidth: '100%', margin: '0 auto', padding: '20px 40px', fontFamily: 'var(--app-font)' },
   pageTitle: { fontSize: '2.5rem', color: '#4a4a4a', marginBottom: '20px' },
   tabContainer: { display: 'flex', gap: '10px', marginBottom: '20px', flexWrap: 'wrap' },
   tabBtn: { padding: '10px 20px', fontSize: '1.2rem' },

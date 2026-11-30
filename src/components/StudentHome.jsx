@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
+import TitleText from './TitleText';
 
 // 🌟 遊戲點進去才下載，學生主頁先快速顯示
 const VocabGame = lazy(() => import('./VocabGame'));
@@ -387,7 +388,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
     <div className="pixel-card" style={isMobile ? styles.avatarCardMobile : styles.avatarCard}>
       {!isMobile && (
         <>
-          <h3 style={styles.cardTitle}>我的造型</h3>
+          <h3 style={styles.cardTitle}><TitleText text="我的造型" /></h3>
           <div key={hopKey} className={`pixel-box ${hopping ? 'avatar-hop' : 'floating-avatar'}`} style={styles.avatarDisplay} onAnimationEnd={onHopEnd}>
             {renderAvatarLayers()}
           </div>
@@ -525,7 +526,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
               <div key={hopKey} className={`pixel-box ${hopping ? 'avatar-hop' : ''}`} style={styles.avatarStrip} onAnimationEnd={onHopEnd}>
                 {renderAvatarLayers()}
               </div>
-              <h3 style={{ margin: 0, fontSize: '1.4rem', flex: 1 }}>🛍️ 造型商城</h3>
+              <h3 style={{ margin: 0, fontSize: '1.4rem', flex: 1 }}>🛍️ <TitleText text="造型商城" /></h3>
               <div className="pixel-badge" style={styles.coinBadgeMobile} aria-label={`目前有 ${userData.coins} 金幣`}>
                 <img src={moneyIconImg} alt="" style={styles.moneyIconSmall} />
                 <span>{userData.coins}</span>
@@ -589,7 +590,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
         {quizCard}
 
         <div ref={shopCardRef} className="pixel-card" style={{ ...styles.shopCard, scrollMarginTop: '72px' }}>
-          <h3 style={styles.cardTitle}>🛍️ 造型商城</h3>
+          <h3 style={styles.cardTitle}>🛍️ <TitleText text="造型商城" /></h3>
 
           <h4 style={styles.sectionTitle}><span className="pixel-tag">🧑‍🤝‍🧑 人物角色</span></h4>
           {renderShopGrid('base')}
@@ -609,7 +610,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
 };
 
 const styles = {
-  container: { maxWidth: '980px', margin: '0 auto', padding: '20px', fontFamily: '"tearsfont-1.2", "Microsoft JhengHei", sans-serif', color: '#4a4a4a' },
+  container: { maxWidth: '980px', margin: '0 auto', padding: '20px', fontFamily: 'var(--app-font)', color: '#4a4a4a' },
   header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', borderBottom: '4px solid #4a4a4a', paddingBottom: '10px' },
   mainLayout: { display: 'flex', gap: '25px', flexWrap: 'wrap', alignItems: 'flex-start' },
   // 左欄跟著頁面捲動停在頂列下方；商城不再做內部捲動，平板上才不會捲動區套捲動區
@@ -660,7 +661,7 @@ const styles = {
   toast: { position: 'fixed', left: '50%', transform: 'translateX(-50%)', zIndex: 3100, padding: '10px 18px', fontSize: '1.1rem', width: 'max-content', maxWidth: 'calc(100vw - 32px)', textAlign: 'center' },
 
   // 📱 手機版專用
-  containerMobile: { padding: '12px 16px calc(84px + env(safe-area-inset-bottom))', fontFamily: '"tearsfont-1.2", "Microsoft JhengHei", sans-serif', color: '#4a4a4a' },
+  containerMobile: { padding: '12px 16px calc(84px + env(safe-area-inset-bottom))', fontFamily: 'var(--app-font)', color: '#4a4a4a' },
   headerMobile: { display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px', borderBottom: '4px solid #4a4a4a', paddingBottom: '8px' },
   avatarMini: { position: 'relative', width: '56px', height: '56px', flexShrink: 0, overflow: 'hidden' },
   coinBadgeMobile: { padding: '6px 12px', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 },

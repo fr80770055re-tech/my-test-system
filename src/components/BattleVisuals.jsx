@@ -1,11 +1,17 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { SHOP_ITEMS, DEFAULT_BASE_URL, getAccessoryLayerStyle } from '../data/shopItems';
 import { TEAM_LABELS, TEAM_COLORS, redShare } from '../utils/battle';
+import { BATTLE_ICONS } from '../data/battleIcons';
 import { isSoundMuted, setSoundMuted, subscribeSoundMuted, playSound } from '../utils/battleSound';
 
 // =========================================================================
 // 🌟 搶答對抗的視覺小元件：頭像、紅藍戰況條、彩帶
 // =========================================================================
+
+// DOTOWN 小圖示：跟文字並排時自動對齊文字大小
+export const Ico = ({ n, size = '1.25em', style }) => (
+  <img src={BATTLE_ICONS[n]} alt="" aria-hidden="true" style={{ display: 'inline-block', width: size, height: size, objectFit: 'contain', verticalAlign: '-0.25em', ...style }} />
+);
 
 // 學生目前穿戴的造型（與班級經營卡片同一種疊法：底圖角色 + 飾品），不加外框，讓造型本身當主角
 export const BattleAvatar = ({ avatar, size = 56 }) => {
@@ -28,8 +34,8 @@ export const TeamBattleBar = ({ teams, large = false }) => {
   return (
     <div style={{ width: '100%' }} aria-label={`紅隊平均 ${teams?.red?.avg || 0} 分，藍隊平均 ${teams?.blue?.avg || 0} 分`}>
       <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: large ? '1.3rem' : '1.05rem', marginBottom: '4px' }}>
-        <span>🔴 {TEAM_LABELS.red}（{teams?.red?.count || 0} 人）</span>
-        <span>{TEAM_LABELS.blue}（{teams?.blue?.count || 0} 人）🔵</span>
+        <span><Ico n="red" /> {TEAM_LABELS.red}（{teams?.red?.count || 0} 人）</span>
+        <span>{TEAM_LABELS.blue}（{teams?.blue?.count || 0} 人） <Ico n="blue" /></span>
       </div>
       <div style={{ position: 'relative', display: 'flex', height, border: '4px solid #4a4a4a', backgroundColor: TEAM_COLORS.blue, overflow: 'hidden' }}>
         <div className="battle-bar-fill" style={{ width: `${red}%`, backgroundColor: TEAM_COLORS.red }} />
@@ -105,7 +111,8 @@ export const SoundToggle = () => {
       aria-label={muted ? '開啟音效' : '關閉音效'}
       title={muted ? '開啟音效' : '關閉音效'}
     >
-      {muted ? '🔇' : '🔊'}
+      <Ico n="sound" size="1.4em" style={muted ? { opacity: 0.35 } : null} />
+      {muted && <Ico n="wrong" size="0.8em" style={{ marginLeft: '-0.6em', verticalAlign: '-0.05em' }} />}
     </button>
   );
 };

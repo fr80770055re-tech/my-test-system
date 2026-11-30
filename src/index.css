@@ -7,11 +7,17 @@
 *, *::before, *::after {
   box-sizing: border-box;
 }
+/* 🌟 全站字型：芫荽 Iansui 手寫字（SIL OFL）；識字量測驗在自己的容器把 --app-font 換回像素字 */
+:root {
+  --app-font: 'Iansui', "Microsoft JhengHei", sans-serif;
+  --classic-font: 'tearsfont-1.2', "Microsoft JhengHei", sans-serif;
+}
 html, body {
   margin: 0;
   padding: 0;
   width: 100%;
   overflow-x: hidden;
+  font-family: var(--app-font);
 }
 /* =========================================
    🎮 專屬低彩度像素復古風 UI 設定
@@ -33,7 +39,7 @@ html, body {
 
 /* 3. 像素按鈕與互動動畫 */
 .pixel-btn {
-  font-family: 'tearsfont-1.2', "Microsoft JhengHei", sans-serif;
+  font-family: var(--app-font);
   border: 4px solid #4a4a4a;
   box-shadow: 4px 4px 0px #4a4a4a;
   border-radius: 0px;
@@ -104,7 +110,7 @@ summary:focus-visible {
 
 /* 6. 像素徽章：長得像按鈕的色塊，但不能點（金幣顯示用） */
 .pixel-badge {
-  font-family: 'tearsfont-1.2', "Microsoft JhengHei", sans-serif;
+  font-family: var(--app-font);
   font-weight: bold;
   background-color: #d6b75a;
   color: #4a4a4a;

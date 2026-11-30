@@ -1,0 +1,24 @@
+<!doctype html><meta charset=utf-8>
+<style>@font-face{font-family:chalk;src:url(chalkdayfont.ttf)} body{background:#f2efeb} img{display:block;margin:4px 0;height:40px;background:#fff}</style>
+<div id=out></div>
+<script>
+window.renderAll = async () => {
+  await document.fonts.load('96px chalk', '測');
+  const list = await (await fetch('../title-images.json')).json();
+  const SIZE = 96, results = [];
+  for (const [id, text] of list) {
+    const c = document.createElement('canvas'), ctx = c.getContext('2d');
+    ctx.font = `${SIZE}px chalk`;
+    const m = ctx.measureText(text);
+    const asc = Math.ceil(m.fontBoundingBoxAscent), desc = Math.ceil(m.fontBoundingBoxDescent);
+    const left = Math.ceil(m.actualBoundingBoxLeft), w = Math.ceil(m.actualBoundingBoxLeft + m.actualBoundingBoxRight) + 4;
+    c.width = w; c.height = asc + desc;
+    ctx.font = `${SIZE}px chalk`; ctx.fillStyle = '#4a4a4a'; ctx.fillText(text, left + 2, asc);
+    const url = c.toDataURL('image/png');
+    await fetch(`/${id}.png`, { method: 'POST', body: url });
+    const img = new Image(); img.src = url; document.getElementById('out').append(img);
+    results.push(`${id}:${c.width}x${c.height}`);
+  }
+  return results.join(' ');
+};
+</script>

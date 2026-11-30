@@ -1,14 +1,15 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { collection, doc, getDoc, getDocs, setDoc, updateDoc, onSnapshot, query, where, writeBatch, serverTimestamp } from 'firebase/firestore';
+import TitleText from './TitleText';
+import { collection, doc, getDoc, getDocs, setDoc, updateDoc, onSnapshot, query, where, writeBatch, serverTimestamp, increment } from 'firebase/firestore';
 import { db } from '../firebase';
 import { shuffleQuestion } from '../utils/shuffleQuestion';
 import {
-  BATTLE_ACTIVE_STATUSES, REVEAL_SECONDS, ANSWER_GRACE_MS, TIME_LIMIT_CHOICES, QUESTION_COUNT_CHOICES,
+  BATTLE_ACTIVE_STATUSES, ANSWER_GRACE_MS, TIME_LIMIT_CHOICES, QUESTION_COUNT_CHOICES,
   TEAM_LABELS, TEAM_COLORS, isEligibleForBattle, splitTeams, pickTeamForLatecomer, rankPlayers,
-  teamAverages, winningTeam, scoreQuestion, topWrongQuestions, filterQuestionsForBattle, avatarOf,
+  teamAverages, winningTeam, scoreQuestion, topWrongQuestions, filterQuestionsForBattle, avatarOf, calcBattleRewards,
 } from '../utils/battle';
 import BattleResults from './BattleResults';
-import { BattleAvatar, TeamBattleBar, Confetti, SoundToggle } from './BattleVisuals';
+import { BattleAvatar, TeamBattleBar, Confetti, SoundToggle, Ico } from './BattleVisuals';
 import { playSound } from '../utils/battleSound';
 
 const GROUP_LABELS = { zhong: '五年忠班', others: '其他使用者', all: '全部' };
@@ -45,6 +46,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
   const deckRef = useRef(null); // { deck, stats }
   const revealingRef = useRef(-1);
   const advancingRef = useRef(-1);
+  const endingRef = useRef(false); // 結算（含發金幣）只做一次，避免連按兩次發兩次錢
   const assigningRef = useRef(new Set());
 
   const gameId = game?.id;
@@ -98,6 +100,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
     deckRef.current = null;
     revealingRef.current = -1;
     advancingRef.current = -1;
+    endingRef.current = false;
     assigningRef.current = new Set();
     if (!gameId) return;
     getDoc(doc(db, 'battles', gameId, 'secret', 'deck')).then((snap) => {
@@ -219,31 +222,52 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
   }, [gameId, game, loadDeck]);
 
   const endGame = useCallback(async () => {
+    if (endingRef.current) return;
+    endingRef.current = true;
     try {
+      // 另一台電腦已經結算過就不要再發一次金幣
+      const battleSnap = await getDoc(doc(db, 'battles', gameId));
+      if (battleSnap.data()?.status === 'ended') return;
       const { stats } = await loadDeck();
       const playersSnap = await getDocs(collection(db, 'battles', gameId, 'players'));
       const ranked = rankPlayers(playersSnap.docs.map(d => ({ id: d.id, ...d.data() })));
       const teams = game.mode === 'team' ? teamAverages(ranked) : null;
+      const winner = teams ? winningTeam(teams) : null;
+      const rewards = calcBattleRewards({ mode: game.mode, ranked, winner });
+      const studentIds = new Set(students.map(st => st.id));
+      let paidCount = 0;
+      let paidTotal = 0;
       const batch = writeBatch(db);
-      ranked.forEach(p => batch.update(doc(db, 'battles', gameId, 'players', p.id), { rank: p.rank, score: p.score }));
+      ranked.forEach((p) => {
+        const reward = rewards[p.id];
+        batch.update(doc(db, 'battles', gameId, 'players', p.id), { rank: p.rank, score: p.score, reward });
+        // 💰 金幣直接加進學生帳戶（用 increment 只加不覆蓋，不會蓋掉學生同時間在商城的花費）
+        if (studentIds.has(p.id) && reward.total > 0) {
+          batch.update(doc(db, 'users', p.id), { coins: increment(reward.total) });
+          paidCount += 1;
+          paidTotal += reward.total;
+        }
+      });
       batch.update(doc(db, 'battles', gameId), {
         status: 'ended',
         endedAt: serverTimestamp(),
         results: {
           mode: game.mode,
           playerCount: ranked.length,
-          top5: ranked.slice(0, 5).map(p => ({ uid: p.id, name: p.name || '未命名', score: p.score, rank: p.rank, team: p.team || null, avatar: p.avatar || null })),
+          top5: ranked.slice(0, 5).map(p => ({ uid: p.id, name: p.name || '未命名', score: p.score, rank: p.rank, team: p.team || null, avatar: p.avatar || null, reward: rewards[p.id].total })),
           teams,
-          winner: teams ? winningTeam(teams) : null,
+          winner,
+          rewards: { paidCount, paidTotal },
           wrongTop5: topWrongQuestions(stats.filter(Boolean)),
         },
       });
       await batch.commit();
     } catch (e) {
       console.error('結算失敗', e);
+      endingRef.current = false;
       setError('結算失敗，請再按一次「結束對抗」。');
     }
-  }, [gameId, game, loadDeck]);
+  }, [gameId, game, loadDeck, students]);
 
   // 出題中：時間到（含網路寬限）或全員作答完，就公布答案
   const seenMs = questionSeen.key === `${gameId}_${qIndex}` ? questionSeen.localMs : null;
@@ -267,16 +291,13 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
   useEffect(() => { if (status === 'reveal') playSound('reveal'); }, [status, qIndex]);
   useEffect(() => { if (status === 'ended') playSound('fanfare'); }, [status, gameId]);
 
-  // 公布答案幾秒後自動接下一題，最後一題公布完就結算
-  useEffect(() => {
-    if (!isHost || status !== 'reveal' || advancingRef.current === qIndex) return undefined;
-    const timer = setTimeout(() => {
-      advancingRef.current = qIndex;
-      const next = qIndex + 1 < game.questionCount ? startQuestion(qIndex + 1) : endGame();
-      next.catch((e) => { console.error('換題失敗', e); advancingRef.current = -1; });
-    }, REVEAL_SECONDS * 1000);
-    return () => clearTimeout(timer);
-  }, [isHost, status, qIndex, game?.questionCount, startQuestion, endGame]);
+  // 公布答案後停在這一題讓老師檢討，老師按「下一題」才繼續；最後一題按下去就結算
+  const goNext = () => {
+    if (!isHost || status !== 'reveal' || advancingRef.current === qIndex) return;
+    advancingRef.current = qIndex;
+    const next = qIndex + 1 < game.questionCount ? startQuestion(qIndex + 1) : endGame();
+    next.catch((e) => { console.error('換題失敗', e); advancingRef.current = -1; });
+  };
 
   // --- 老師的按鈕 ---
   const subjects = useMemo(() => [...new Set(questionBank.map(q => q.subject || '未分類'))], [questionBank]);
@@ -338,13 +359,13 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
   if (!game) {
     return (
       <div className="pixel-card" style={styles.card}>
-        <h3 style={styles.title}>⚔️ 開一場搶答對抗</h3>
+        <h3 style={styles.title}><Ico n="battle" /> <TitleText text="開一場搶答對抗" /></h3>
         {bankLoading ? <p>⏳ 讀取題庫中...</p> : (
           <div style={styles.form}>
             <Field label="模式">
               <div style={styles.choiceRow}>
-                <Choice active={mode === 'solo'} onClick={() => setMode('solo')}>🙋 個人組</Choice>
-                <Choice active={mode === 'team'} onClick={() => setMode('team')}>🔴🔵 團體組（紅藍對抗）</Choice>
+                <Choice active={mode === 'solo'} onClick={() => setMode('solo')}><Ico n="solo" /> 個人組</Choice>
+                <Choice active={mode === 'team'} onClick={() => setMode('team')}><Ico n="red" /><Ico n="blue" /> 團體組（紅藍對抗）</Choice>
               </div>
             </Field>
             <Field label="科目">
@@ -378,7 +399,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
             </div>
             {error && <div role="alert" style={styles.error}>{error}</div>}
             <button className="pixel-btn btn-blue" style={styles.bigBtn} onClick={createGame} disabled={busy || availableCount === 0}>
-              {busy ? '⏳ 開房中...' : '🚪 開房，讓學生進場'}
+              {busy ? '開房中...' : <><Ico n="lobby" /> 開房，讓學生進場</>}
             </button>
           </div>
         )}
@@ -389,7 +410,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
   const header = (
     <div style={styles.headerRow}>
       <SoundToggle />
-      <span className="pixel-tag">{game.mode === 'team' ? '🔴🔵 團體組' : '🙋 個人組'}・{game.subject}{game.unit !== 'ALL' ? `－${game.unit}` : ''}・每題 {game.timeLimit} 秒・對象：{GROUP_LABELS[game.group] || '全部'}</span>
+      <span className="pixel-tag">{game.mode === 'team' ? <><Ico n="red" /><Ico n="blue" /> 團體組</> : <><Ico n="solo" /> 個人組</>}・{game.subject}{game.unit !== 'ALL' ? `－${game.unit}` : ''}・每題 {game.timeLimit} 秒・對象：{GROUP_LABELS[game.group] || '全部'}</span>
       {status !== 'ended' && (
         <button className="pixel-btn btn-red" style={styles.smallBtn} onClick={() => {
           if (status === 'lobby') { if (window.confirm('確定取消這個房間？學生會回到主頁。')) closeRoom(); }
@@ -415,7 +436,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
       <div className="pixel-card" style={styles.card}>
         {header}
         {hostWarning}
-        <h3 style={styles.title}>🚪 等待室：已進場 {players.length} 人</h3>
+        <h3 style={styles.title}><Ico n="lobby" /> 等待室：已進場 {players.length} 人</h3>
         {game.mode === 'team' ? (
           <div style={styles.teamColumns}>
             {['red', 'blue'].map(team => (
@@ -457,8 +478,8 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
         <div style={styles.playHead}>
           <span style={styles.qCounter}>第 {qIndex + 1} / {game.questionCount} 題</span>
           {status === 'question'
-            ? <span key={shownRemaining <= 5 ? shownRemaining : 'calm'} className={`pixel-badge ${shownRemaining <= 5 ? 'battle-pulse' : ''}`} style={{ ...styles.timer, ...(shownRemaining <= 5 ? styles.timerUrgent : null) }}>⏱ {shownRemaining}</span>
-            : <span style={styles.hint}>{REVEAL_SECONDS} 秒後自動{qIndex + 1 < game.questionCount ? '下一題' : '結算'}</span>}
+            ? <span key={shownRemaining <= 5 ? shownRemaining : 'calm'} className={`pixel-badge ${shownRemaining <= 5 ? 'battle-pulse' : ''}`} style={{ ...styles.timer, ...(shownRemaining <= 5 ? styles.timerUrgent : null) }}><Ico n="timer" /> {shownRemaining}</span>
+            : <span style={styles.hint}><Ico n="review" /> 檢討時間，準備好再按下方按鈕</span>}
         </div>
         {game.mode === 'team' && (
           <div style={{ marginBottom: '16px' }}><TeamBattleBar teams={teamAverages(players)} large /></div>
@@ -486,7 +507,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
           </div>
         ) : (
           <div style={styles.revealRow}>
-            <div style={styles.answered}>✅ 答對 {reveal?.correctCount || 0} / {reveal?.playerCount || 0} 人</div>
+            <div style={styles.answered}><Ico n="correct" /> 答對 {reveal?.correctCount || 0} / {reveal?.playerCount || 0} 人</div>
             <ol style={styles.leaderList}>
               {(game.leaders || []).map((p, idx) => (
                 <li key={p.uid} className="battle-rise" style={{ ...styles.leaderItem, animationDelay: `${idx * 80}ms` }}>
@@ -497,6 +518,9 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
                 </li>
               ))}
             </ol>
+            <button className="pixel-btn btn-blue" style={styles.bigBtn} onClick={goNext} disabled={!isHost}>
+              {qIndex + 1 < game.questionCount ? `▶️ 下一題（第 ${qIndex + 2} 題）` : <><Ico n="finish" /> 公布最終結果</>}
+            </button>
           </div>
         )}
       </div>
@@ -507,10 +531,10 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
   return (
     <div className="pixel-card" style={styles.card}>
       {header}
-      <h3 style={styles.title}>🏁 對抗結束！</h3>
+      <h3 style={styles.title}><Ico n="finish" /> <TitleText text="對抗結束！" /></h3>
       <Confetti burstKey={gameId} amount={200} />
       <BattleResults results={game.results} />
-      <button className="pixel-btn btn-blue" style={{ ...styles.bigBtn, marginTop: '24px' }} onClick={closeRoom}>🚪 關閉房間，學生回主頁</button>
+      <button className="pixel-btn btn-blue" style={{ ...styles.bigBtn, marginTop: '24px' }} onClick={closeRoom}><Ico n="lobby" /> 關閉房間，學生回主頁</button>
     </div>
   );
 };

@@ -8,12 +8,15 @@
 // =========================================================================
 
 export const BATTLE_ACTIVE_STATUSES = ['lobby', 'question', 'reveal', 'ended'];
-export const REVEAL_SECONDS = 5; // 公布答案後幾秒自動進下一題
 export const ANSWER_GRACE_MS = 2000; // 網路延遲寬限：時間到後 2 秒內送達的答案仍算數
 export const MIN_POINTS = 500;
 export const MAX_POINTS = 1000;
 export const TIME_LIMIT_CHOICES = [10, 20, 30, 60];
 export const QUESTION_COUNT_CHOICES = [5, 10, 15, 20];
+
+// 🌟 結算金幣：團體組勝隊 70、敗隊 40（平手雙方都算贏）；個人組每人 40；
+// 前三名再各加 30／20／10（同分同名次；0 分不算進前三加碼）
+export const BATTLE_REWARDS = { win: 70, lose: 40, solo: 40, top: [30, 20, 10] };
 
 export const TEAM_LABELS = { red: '紅隊', blue: '藍隊' };
 export const TEAM_COLORS = { red: '#b97a7a', blue: '#6e85b7' };
@@ -132,4 +135,17 @@ export const redShare = (teams) => {
   const blue = teams?.blue?.avg || 0;
   if (red + blue === 0) return 50;
   return Math.round((red / (red + blue)) * 100);
+};
+
+// 🌟 每位玩家這場拿多少金幣：ranked 是 rankPlayers 排好的名單，winner 是 'red'／'blue'／null（平手）
+export const calcBattleRewards = ({ mode, ranked, winner }) => {
+  const result = {};
+  ranked.forEach((p) => {
+    const base = mode === 'team'
+      ? (!winner || p.team === winner ? BATTLE_REWARDS.win : BATTLE_REWARDS.lose)
+      : BATTLE_REWARDS.solo;
+    const bonus = (p.score || 0) > 0 && p.rank <= BATTLE_REWARDS.top.length ? BATTLE_REWARDS.top[p.rank - 1] : 0;
+    result[p.id] = { base, bonus, total: base + bonus };
+  });
+  return result;
 };

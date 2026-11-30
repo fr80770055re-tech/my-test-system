@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import TitleText from './TitleText';
 // 🌟 確保引入了 getRedirectResult 和 signInWithRedirect
 import { signInWithPopup, signInWithRedirect, getRedirectResult } from 'firebase/auth';
 import { auth, provider } from '../firebase';
@@ -69,7 +70,7 @@ const Login = ({ onLoginSuccess }) => {
   return (
     <div style={styles.container}>
       <div className="pixel-card" style={styles.card}>
-        <h1 style={{ fontSize: '2.5rem', color: '#4a4a4a', marginBottom: '20px' }}>五年忠班隨手測</h1>
+        <h1 style={{ fontSize: '2.5rem', color: '#4a4a4a', marginBottom: '20px' }}><TitleText text="五年忠班隨手測" /></h1>
         <p style={{ fontSize: '1.2rem', color: '#7f8c8d', marginBottom: '30px' }}>請使用 Google 帳號登入系統</p>
 
         <button className="pixel-btn btn-blue" style={styles.loginBtn} onClick={handleGoogleLogin}>

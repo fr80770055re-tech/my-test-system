@@ -33,7 +33,7 @@ class ErrorBoundary extends React.Component {
     if (this.state.hasError) {
       // 🌟 學生看到的是好懂的像素卡片；技術細節收在「給老師看」裡，需要時再展開
       return (
-        <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', backgroundColor: '#f2efeb', fontFamily: '"tearsfont-1.2", "Microsoft JhengHei", sans-serif', color: '#4a4a4a' }}>
+        <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', backgroundColor: '#f2efeb', fontFamily: 'var(--app-font)', color: '#4a4a4a' }}>
           <div className="pixel-card" style={{ width: '100%', maxWidth: '440px', padding: '24px', textAlign: 'center' }}>
             <h2 style={{ fontSize: '1.8rem', margin: '0 0 12px' }}>😅 糟糕，畫面卡住了</h2>
             <p style={{ fontSize: '1.2rem', lineHeight: 1.5, margin: '0 0 20px' }}>按下面的按鈕再試一次。<br />如果一直出現，請告訴老師。</p>
@@ -101,7 +101,7 @@ function MainApp() {
   if (!currentUser && isInAppBrowser) {
     return (
       <div style={{ height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', backgroundColor: '#f2efeb' }}>
-        <div className="pixel-card" style={{ backgroundColor: '#fff', padding: 'clamp(20px, 6vw, 50px)', textAlign: 'center', maxWidth: '90%', fontFamily: '"tearsfont-1.2", "Microsoft JhengHei", sans-serif' }}>
+        <div className="pixel-card" style={{ backgroundColor: '#fff', padding: 'clamp(20px, 6vw, 50px)', textAlign: 'center', maxWidth: '90%', fontFamily: 'var(--app-font)' }}>
           <h1 style={{ fontSize: 'clamp(1.8rem, 7vw, 2.5rem)', color: '#4a4a4a', marginBottom: '20px' }}>⚠️ 請切換瀏覽器</h1>
           <p style={{ fontSize: '1.2rem', color: '#4a4a4a', marginBottom: '20px', lineHeight: '1.5' }}>
             目前這個畫面是被 LINE、Facebook 或某些「掃 QR Code」App 內建的瀏覽器打開的，安全限制下無法登入 Google 帳號。
@@ -128,7 +128,7 @@ function MainApp() {
           position: 'fixed', top: 0, left: 0, right: 0, zIndex: 2000,
           display: 'flex', justifyContent: 'center', alignItems: 'center', gap: isMobile ? '8px' : '15px', flexWrap: 'wrap',
           padding: isMobile ? '8px 12px' : '10px 20px', backgroundColor: '#d6b75a', color: '#4a4a4a',
-          fontFamily: '"tearsfont-1.2", "Microsoft JhengHei", sans-serif', fontSize: '1.1rem', fontWeight: 'bold',
+          fontFamily: 'var(--app-font)', fontSize: '1.1rem', fontWeight: 'bold',
           borderBottom: '3px solid #4a4a4a',
         }}>
           <span>{isMobile ? '🔄 有新版本囉！' : '🔄 系統已經更新到新版本囉！建議先完成手上的作答，再重新整理套用最新內容。'}</span>
@@ -154,7 +154,7 @@ function MainApp() {
         <div>
           {/* 🌟 手機版縮成一行：名字太長時用 … 截斷，按鈕不換行 */}
           <div style={{ padding: isMobile ? '8px 12px' : '10px 20px', backgroundColor: '#4a4a4a', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: isMobile ? '8px' : 0, borderBottom: '4px solid #2c2c2c', position: 'sticky', top: 0, zIndex: 100 }}>
-            <span style={{ color: 'white', marginRight: isMobile ? 'auto' : '20px', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: '"tearsfont-1.2", sans-serif' }}>
+            <span style={{ color: 'white', marginRight: isMobile ? 'auto' : '20px', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: 'var(--app-font)' }}>
               {isMobile ? '' : `目前登入：${currentUser.displayName}`}
             </span>
             

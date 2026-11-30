@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import TitleText from './TitleText';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import moneyIconImg from '../assets/money.png';
@@ -110,7 +111,7 @@ const MathGame = ({ user, userData, onBack }) => {
       {/* --- 選單畫面 --- */}
       {gameState === 'menu' && (
         <div className="pixel-card" style={styles.card}>
-          <h2 style={styles.title}>✖️ 九九乘法道場</h2>
+          <h2 style={styles.title}>✖️ <TitleText text="九九乘法道場" /></h2>
           <p style={styles.desc}>挑戰你的直覺反射！在時間內答對越多題，獲得的金幣越多！</p>
           
           <div style={styles.btnGroup}>
@@ -154,7 +155,7 @@ const MathGame = ({ user, userData, onBack }) => {
       {/* --- 結算畫面 --- */}
       {gameState === 'result' && (
         <div className="pixel-card" style={styles.card}>
-          <h2 style={styles.title}>結算報告</h2>
+          <h2 style={styles.title}><TitleText text="結算報告" /></h2>
           <div className="pixel-box" style={styles.resultBox}>
             挑戰時間：{timeLimit} 秒 <br/>
             答對題數：<span style={{fontSize:'2.5rem', fontWeight:'bold', color:'#8ca279'}}>{score}</span> 題
@@ -183,7 +184,7 @@ const MathGame = ({ user, userData, onBack }) => {
 };
 
 const styles = {
-  container: { width: '100%', fontFamily: '"tearsfont-1.2", "Microsoft JhengHei", sans-serif' },
+  container: { width: '100%', fontFamily: 'var(--app-font)' },
   card: { padding: '30px', textAlign: 'center', backgroundColor: '#f2efeb' },
   title: { fontSize: '2.2rem', color: '#4a4a4a', borderBottom: '4px dashed #4a4a4a', paddingBottom: '15px', marginBottom: '20px' },
   desc: { fontSize: '1.3rem', color: '#4a4a4a', marginBottom: '30px' },

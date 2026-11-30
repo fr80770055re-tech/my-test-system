@@ -68,7 +68,7 @@ const styles = {
   },
   panel: {
     width: '100%', maxWidth: '400px', padding: '20px',
-    fontFamily: '"tearsfont-1.2", "Microsoft JhengHei", sans-serif',
+    fontFamily: 'var(--app-font)',
     color: '#4a4a4a', textAlign: 'center',
   },
   title: { margin: '0 0 12px', fontSize: '1.5rem', borderBottom: '4px dashed #4a4a4a', paddingBottom: '10px' },

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import TitleText from './TitleText';
 import { collection, getDocs, addDoc, doc, updateDoc, getDoc, query, where, increment } from 'firebase/firestore';
 import { db } from '../firebase';
 import moneyIconImg from '../assets/money.png';
@@ -331,7 +332,7 @@ const Quiz = ({ user, config, onBack }) => {
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '8px' }}>
             <button className="pixel-btn btn-ghost" style={styles.leaveBtn} onClick={() => setShowLeaveConfirm(true)}>✕ 離開</button>
           </div>
-          <h2 style={styles.title}>🧐 再想一想！</h2>
+          <h2 style={styles.title}>🧐 <TitleText text="再想一想！" /></h2>
           <p style={styles.lead}>看完提示，答錯的 {mistakes.length} 題可以再挑戰一次。<br />這是最後一次機會，加油！</p>
 
           <div style={styles.mistakeList}>
@@ -353,7 +354,7 @@ const Quiz = ({ user, config, onBack }) => {
 
       {gameState === 'result' && (
         <div className="pixel-card" style={styles.card}>
-          <h2 style={styles.title}>{finalScore === totalQuestions ? '🎉 完美過關！' : '📊 測驗結束！'}</h2>
+          <h2 style={styles.title}>{finalScore === totalQuestions ? <>🎉 <TitleText text="完美過關！" /></> : <>📊 <TitleText text="測驗結束！" /></>}</h2>
 
           <div style={styles.scoreRow}>
             <div className="pixel-box" style={styles.scoreBox}>
@@ -391,7 +392,7 @@ const Quiz = ({ user, config, onBack }) => {
           {/* 🌟 兩次機會後仍答錯的題目，繼續給提示但不顯示答案，讓學生知道還要加強哪裡 */}
           {finalMistakes.length > 0 && (
             <div style={{textAlign: 'left', marginBottom: '20px'}}>
-              <h3 style={styles.subHeading}>💪 這幾題再看一次答案：</h3>
+              <h3 style={styles.subHeading}>💪 <TitleText text="這幾題再看一次答案：" /></h3>
               <div style={styles.mistakeList}>
                 {finalMistakes.map((m, idx) => (
                   <div key={idx} style={styles.mistakeItem}>
@@ -436,7 +437,7 @@ const Quiz = ({ user, config, onBack }) => {
 };
 
 const styles = {
-  container: { width: '100%', maxWidth: '760px', margin: '0 auto', padding: '16px 16px 48px', fontFamily: '"tearsfont-1.2", "Microsoft JhengHei", sans-serif', color: '#4a4a4a' },
+  container: { width: '100%', maxWidth: '760px', margin: '0 auto', padding: '16px 16px 48px', fontFamily: 'var(--app-font)', color: '#4a4a4a' },
   card: { padding: 'clamp(16px, 4vw, 30px)', textAlign: 'center', backgroundColor: '#f2efeb' },
   title: { fontSize: 'clamp(1.6rem, 6vw, 2.2rem)', color: '#4a4a4a', borderBottom: '4px dashed #4a4a4a', paddingBottom: '12px', margin: '0 0 20px' },
   ruleList: { listStyle: 'none', padding: 0, margin: '0 0 24px', textAlign: 'left', fontSize: '1.25rem', lineHeight: 1.5, display: 'flex', flexDirection: 'column', gap: '8px' },

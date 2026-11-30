@@ -75,6 +75,37 @@ import accSlothImg from '../assets/thing_sloth_01.png';
 import accOctopusImg from '../assets/thing_octopus_01.png';
 import accSeahorseImg from '../assets/thing_seahorse_01.png';
 import accFrogImg from '../assets/thing_frog_01.png';
+// 🌟 2026/11 新增（DOTOWN 粗ドット素材），價格 300～400
+import avatarNinjaBlueImg from '../assets/person_ninja_01.png';
+import avatarNinjaPinkImg from '../assets/person_ninja_02.png';
+import avatarZeusImg from '../assets/person_zeus_01.png';
+import avatarPierrotImg from '../assets/person_pierrot_01.png';
+import avatarSantaImg from '../assets/event_santa_claus_01.png';
+import avatarEbisuImg from '../assets/person_ebisu_01.png';
+import avatarKimonoImg from '../assets/event_kimonochan_01.png';
+import avatarHakamaImg from '../assets/event_hakamakun_01.png';
+import avatarSnowboarderImg from '../assets/person_snowboarder_01.png';
+import avatarSoccerImg from '../assets/person_soccer_01.png';
+import avatarSkaterImg from '../assets/sports_skateboard_01.png';
+import avatarBasketballImg from '../assets/sports_basketball_01.png';
+import avatarGraduateImg from '../assets/event_graduation_01.png';
+import avatarRangerRedImg from '../assets/maede_ranger_red_01.png';
+import avatarRangerBlueImg from '../assets/maede_ranger_blue_01.png';
+import avatarRangerYellowImg from '../assets/maede_ranger_yellow_01.png';
+import avatarRangerGreenImg from '../assets/maede_ranger_green_01.png';
+import avatarRangerPinkImg from '../assets/maede_ranger_pink_01.png';
+import accPandaImg from '../assets/thing_panda_01.png';
+import accPenguinImg from '../assets/thing_penguin_01.png';
+import accKoalaImg from '../assets/thing_koala_01.png';
+import accLionImg from '../assets/thing_lion_01.png';
+import accTigerImg from '../assets/thing_tiger_01.png';
+import accDolphinImg from '../assets/thing_dolphin_01.png';
+import accGiraffeImg from '../assets/thing_giraffe_01.png';
+import accMammothImg from '../assets/thing_mammoth_01.png';
+import accChickImg from '../assets/thing_chick_01.png';
+import accWhaleImg from '../assets/thing_whale_01.png';
+import accClownfishImg from '../assets/thing_clownfish_01.png';
+import accSquirrelImg from '../assets/thing_squirrel_01.png';
 
 export const SHOP_ITEMS = [
   { id: 'base_bear', type: 'base', name: '經典小狗', imageUrl: baseBearImg, price: 0 },
@@ -152,6 +183,36 @@ export const SHOP_ITEMS = [
   { id: 'acc_octopus', corner: true, name: '八腳章魚', price: 65, imageUrl: accOctopusImg, type: 'accessory', desc: '八隻腳靈活運用，解題效率加倍？' },
   { id: 'acc_seahorse', corner: true, name: '優雅海馬', price: 60, imageUrl: accSeahorseImg, type: 'accessory', desc: '優雅漂浮在海中的神秘小生物。' },
   { id: 'acc_frog', corner: true, name: '呱呱青蛙', price: 65, imageUrl: accFrogImg, type: 'accessory', desc: '呱呱呱，池塘裡的活力歌手。' },
+  { id: 'avatar_ninja_blue', name: '藍影忍者', price: 320, imageUrl: avatarNinjaBlueImg, type: 'base', desc: '來無影去無蹤，答題快如閃電！' },
+  { id: 'avatar_ninja_pink', name: '櫻花女忍者', price: 320, imageUrl: avatarNinjaPinkImg, type: 'base', desc: '身手輕盈，一招解決所有難題。' },
+  { id: 'avatar_zeus', name: '雷神宙斯', price: 400, imageUrl: avatarZeusImg, type: 'base', desc: '眾神之王！商城裡最尊貴的角色。' },
+  { id: 'avatar_pierrot', name: '歡樂小丑', price: 330, imageUrl: avatarPierrotImg, type: 'base', desc: '走到哪裡都帶來歡笑。' },
+  { id: 'avatar_santa', name: '聖誕老公公', price: 380, imageUrl: avatarSantaImg, type: 'base', desc: '一年到頭都在準備禮物的大忙人。' },
+  { id: 'avatar_ebisu', name: '釣魚福神', price: 360, imageUrl: avatarEbisuImg, type: 'base', desc: '笑咪咪的福神，釣起滿滿好運。' },
+  { id: 'avatar_kimono', name: '和服女孩', price: 340, imageUrl: avatarKimonoImg, type: 'base', desc: '穿上華麗和服，優雅登場。' },
+  { id: 'avatar_hakama', name: '袴裝少年', price: 340, imageUrl: avatarHakamaImg, type: 'base', desc: '英姿颯爽的傳統服裝少年。' },
+  { id: 'avatar_snowboarder', name: '滑雪高手', price: 350, imageUrl: avatarSnowboarderImg, type: 'base', desc: '在雪地上飛馳的運動健將。' },
+  { id: 'avatar_soccer', name: '足球小將', price: 350, imageUrl: avatarSoccerImg, type: 'base', desc: '射門！得分！全場歡呼！' },
+  { id: 'avatar_skater', name: '滑板少年', price: 330, imageUrl: avatarSkaterImg, type: 'base', desc: '踩著滑板，酷炫滑進教室。' },
+  { id: 'avatar_basketball', name: '籃球隊長', price: 340, imageUrl: avatarBasketballImg, type: 'base', desc: '帶球上籃，帶領隊伍拿下勝利。' },
+  { id: 'avatar_graduate', name: '畢業生', price: 300, imageUrl: avatarGraduateImg, type: 'base', desc: '努力學習的成果，就在這一刻！' },
+  { id: 'avatar_ranger_red', name: '戰隊紅', price: 360, imageUrl: avatarRangerRedImg, type: 'base', desc: '熱血隊長，搶答對抗紅隊的代表！' },
+  { id: 'avatar_ranger_blue', name: '戰隊藍', price: 360, imageUrl: avatarRangerBlueImg, type: 'base', desc: '冷靜軍師，搶答對抗藍隊的代表！' },
+  { id: 'avatar_ranger_yellow', name: '戰隊黃', price: 360, imageUrl: avatarRangerYellowImg, type: 'base', desc: '活力滿點的開心果。' },
+  { id: 'avatar_ranger_green', name: '戰隊綠', price: 360, imageUrl: avatarRangerGreenImg, type: 'base', desc: '溫柔可靠的守護者。' },
+  { id: 'avatar_ranger_pink', name: '戰隊粉', price: 360, imageUrl: avatarRangerPinkImg, type: 'base', desc: '可愛又強大的戰隊之花。' },
+  { id: 'acc_panda', corner: true, name: '圓滾熊貓', price: 350, imageUrl: accPandaImg, type: 'accessory', desc: '黑白分明，人見人愛的國寶。' },
+  { id: 'acc_penguin', corner: true, name: '搖擺企鵝', price: 320, imageUrl: accPenguinImg, type: 'accessory', desc: '搖搖擺擺跟在你身邊。' },
+  { id: 'acc_koala', corner: true, name: '愛睡無尾熊', price: 330, imageUrl: accKoalaImg, type: 'accessory', desc: '抱著你就能睡一整天。' },
+  { id: 'acc_lion', corner: true, name: '百獸之王', price: 380, imageUrl: accLionImg, type: 'accessory', desc: '威風凜凜的獅子，霸氣護駕！' },
+  { id: 'acc_tiger', corner: true, name: '猛虎', price: 370, imageUrl: accTigerImg, type: 'accessory', desc: '虎虎生風，氣勢滿點。' },
+  { id: 'acc_dolphin', corner: true, name: '聰明海豚', price: 330, imageUrl: accDolphinImg, type: 'accessory', desc: '海裡最聰明的好朋友。' },
+  { id: 'acc_giraffe', corner: true, name: '長頸鹿', price: 320, imageUrl: accGiraffeImg, type: 'accessory', desc: '站得高看得遠。' },
+  { id: 'acc_mammoth', corner: true, name: '遠古長毛象', price: 390, imageUrl: accMammothImg, type: 'accessory', desc: '來自冰河時期的稀有夥伴！' },
+  { id: 'acc_chick', corner: true, name: '黃色小雞', price: 300, imageUrl: accChickImg, type: 'accessory', desc: '嘰嘰喳喳，元氣十足。' },
+  { id: 'acc_whale', corner: true, name: '噴水鯨魚', price: 360, imageUrl: accWhaleImg, type: 'accessory', desc: '噴出水柱為你加油！' },
+  { id: 'acc_clownfish', corner: true, name: '小丑魚', price: 310, imageUrl: accClownfishImg, type: 'accessory', desc: '在珊瑚礁裡快樂游泳。' },
+  { id: 'acc_squirrel', corner: true, name: '松鼠', price: 310, imageUrl: accSquirrelImg, type: 'accessory', desc: '囤積堅果，也囤積知識。' },
 ];
 
 export const DEFAULT_BASE_URL = baseBearImg;

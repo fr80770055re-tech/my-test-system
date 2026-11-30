@@ -541,7 +541,8 @@ const VocabGame = ({ user, userData, onBack }) => {
 };
 
 const styles = {
-  container: { width: '100%', fontFamily: '"tearsfont-1.2", "Microsoft JhengHei", sans-serif' },
+  // 識字量測驗維持原本的像素字：把全站字型變數換回來，裡面的按鈕、徽章也會跟著用像素字
+  container: { width: '100%', '--app-font': 'var(--classic-font)', fontFamily: 'var(--app-font)' },
   card: { padding: '30px', textAlign: 'center', backgroundColor: '#f2efeb' },
   title: { fontSize: 'clamp(1.6rem, 6.5vw, 2.2rem)', color: '#4a4a4a', borderBottom: '4px dashed #4a4a4a', paddingBottom: '15px', marginBottom: '20px' },
   desc: { fontSize: '1.3rem', color: '#4a4a4a', marginBottom: '30px' },

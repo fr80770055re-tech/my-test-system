@@ -36,3 +36,6 @@ public/version.json
 
 # 萌典查詢快取（build-dict.js 產生）
 scripts/.moedict-cache/
+
+# justfont 字型只能在本機做標題圖，不可上傳（見 scripts/README-title-images.md）
+scripts/title-images/*.ttf
