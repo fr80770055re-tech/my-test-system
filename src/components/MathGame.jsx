@@ -116,13 +116,13 @@ const MathGame = ({ user, userData, onBack }) => {
           
           <div style={styles.btnGroup}>
             <button className="pixel-btn btn-blue" style={styles.actionBtn} onClick={() => startGame(60)}>
-              ⏱️ 60秒 極速挑戰 <br/><span style={{fontSize:'1.1rem', color:'#dcdfdc'}}>(最高獎勵 5 金幣)</span>
+              ⏱️ <TitleText text="60秒 極速挑戰" /> <br/><span style={{fontSize:'1.1rem', color:'#dcdfdc'}}><TitleText text="(最高獎勵 5 金幣)" /></span>
             </button>
             <button className="pixel-btn btn-green" style={styles.actionBtn} onClick={() => startGame(120)}>
-              ⏱️ 120秒 耐力挑戰 <br/><span style={{fontSize:'1.1rem', color:'#dcdfdc'}}>(最高獎勵 10 金幣)</span>
+              ⏱️ <TitleText text="120秒 耐力挑戰" /> <br/><span style={{fontSize:'1.1rem', color:'#dcdfdc'}}><TitleText text="(最高獎勵 10 金幣)" /></span>
             </button>
           </div>
-          <button className="pixel-btn btn-gray" style={{...styles.actionBtn, marginTop: '30px'}} onClick={onBack}>⬅ 返回主頁</button>
+          <button className="pixel-btn btn-gray" style={{...styles.actionBtn, marginTop: '30px'}} onClick={onBack}>⬅ <TitleText text="返回主頁" /></button>
         </div>
       )}
 
@@ -174,8 +174,8 @@ const MathGame = ({ user, userData, onBack }) => {
           </div>
           
           <div style={styles.btnGroup}>
-            <button className="pixel-btn btn-blue" style={styles.actionBtn} onClick={() => setGameState('menu')} disabled={isSubmitting}>再次挑戰</button>
-            <button className="pixel-btn btn-gray" style={styles.actionBtn} onClick={onBack} disabled={isSubmitting}>回首頁</button>
+            <button className="pixel-btn btn-blue" style={styles.actionBtn} onClick={() => setGameState('menu')} disabled={isSubmitting}><TitleText text="再次挑戰" /></button>
+            <button className="pixel-btn btn-gray" style={styles.actionBtn} onClick={onBack} disabled={isSubmitting}><TitleText text="回首頁" /></button>
           </div>
         </div>
       )}

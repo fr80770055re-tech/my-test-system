@@ -182,13 +182,13 @@ const StudentCard = ({
       {!hideButtons && !isDeleteMode && (
         <div style={{display: 'flex', flexDirection: 'column', gap: '5px', marginTop: '10px'}}>
            <div style={{display: 'flex', gap: '5px', justifyContent: 'center'}}>
-            <button className="pixel-btn btn-blue" style={styles.miniBtn} onClick={() => onUpdateCoins(st.id, 1)} disabled={isAbsent} title={isAbsent ? '此生已登記缺席，暫時無法加扣分' : undefined}>+1</button>
-            <button className="pixel-btn btn-blue" style={styles.miniBtn} onClick={() => onUpdateCoins(st.id, 5)} disabled={isAbsent} title={isAbsent ? '此生已登記缺席，暫時無法加扣分' : undefined}>+5</button>
-            <button className="pixel-btn btn-blue" style={styles.miniBtn} onClick={() => onUpdateCoins(st.id, 10)} disabled={isAbsent} title={isAbsent ? '此生已登記缺席，暫時無法加扣分' : undefined}>+10</button>
+            <button className="pixel-btn btn-blue" style={styles.miniBtn} onClick={() => onUpdateCoins(st.id, 1)} disabled={isAbsent} title={isAbsent ? '此生已登記缺席，暫時無法加扣分' : undefined}><TitleText text="+1" /></button>
+            <button className="pixel-btn btn-blue" style={styles.miniBtn} onClick={() => onUpdateCoins(st.id, 5)} disabled={isAbsent} title={isAbsent ? '此生已登記缺席，暫時無法加扣分' : undefined}><TitleText text="+5" /></button>
+            <button className="pixel-btn btn-blue" style={styles.miniBtn} onClick={() => onUpdateCoins(st.id, 10)} disabled={isAbsent} title={isAbsent ? '此生已登記缺席，暫時無法加扣分' : undefined}><TitleText text="+10" /></button>
           </div>
           <div style={{display: 'flex', gap: '5px', justifyContent: 'center'}}>
-            <button className="pixel-btn btn-red" style={styles.miniBtn} onClick={() => onUpdateCoins(st.id, -1)} disabled={isAbsent} title={isAbsent ? '此生已登記缺席，暫時無法加扣分' : undefined}>-1</button>
-            <button className="pixel-btn btn-red" style={styles.miniBtn} onClick={() => onUpdateCoins(st.id, -5)} disabled={isAbsent} title={isAbsent ? '此生已登記缺席，暫時無法加扣分' : undefined}>-5</button>
+            <button className="pixel-btn btn-red" style={styles.miniBtn} onClick={() => onUpdateCoins(st.id, -1)} disabled={isAbsent} title={isAbsent ? '此生已登記缺席，暫時無法加扣分' : undefined}><TitleText text="-1" /></button>
+            <button className="pixel-btn btn-red" style={styles.miniBtn} onClick={() => onUpdateCoins(st.id, -5)} disabled={isAbsent} title={isAbsent ? '此生已登記缺席，暫時無法加扣分' : undefined}><TitleText text="-5" /></button>
           </div>
         </div>
       )}
@@ -858,42 +858,42 @@ const TeacherDashboard = ({ user }) => {
 
       {/* 導覽列 */}
       <div style={styles.tabContainer}>
-        <button className={`pixel-btn ${activeTab==='dojo' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='dojo'?'#4a4a4a':''}} onClick={()=>setActiveTab('dojo')}>🌟 班級經營</button>
-        <button className={`pixel-btn ${activeTab==='import' ? 'btn-blue' : 'btn-gray'}`} style={styles.tabBtn} onClick={()=>setActiveTab('import')}>📂 CSV 匯入</button>
-        <button className={`pixel-btn ${activeTab==='add' ? 'btn-blue' : 'btn-gray'}`} style={styles.tabBtn} onClick={()=>setActiveTab('add')}>➕ 單題圖文新增</button>
-        <button className={`pixel-btn ${activeTab==='list' ? 'btn-blue' : 'btn-gray'}`} style={styles.tabBtn} onClick={()=>setActiveTab('list')}>📚 題庫總覽</button>
-        <button className={`pixel-btn ${activeTab==='analytics' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='analytics'?'#4a4a4a':''}} onClick={()=>setActiveTab('analytics')}>📊 數據分析</button>
-        <button className={`pixel-btn ${activeTab==='settings' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='settings'?'#4a4a4a':''}} onClick={()=>setActiveTab('settings')}>⚙️ 系統設定</button>
-        <button className={`pixel-btn ${activeTab==='battle' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='battle'?'#4a4a4a':''}} onClick={()=>setActiveTab('battle')}><img src={BATTLE_ICONS.battle} alt="" style={{ width: '1.2em', height: '1.2em', verticalAlign: '-0.2em' }} /> 搶答對抗</button>
+        <button className={`pixel-btn ${activeTab==='dojo' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='dojo'?'#4a4a4a':''}} onClick={()=>setActiveTab('dojo')}>🌟 <TitleText text="班級經營" /></button>
+        <button className={`pixel-btn ${activeTab==='import' ? 'btn-blue' : 'btn-gray'}`} style={styles.tabBtn} onClick={()=>setActiveTab('import')}>📂 <TitleText text="CSV 匯入" /></button>
+        <button className={`pixel-btn ${activeTab==='add' ? 'btn-blue' : 'btn-gray'}`} style={styles.tabBtn} onClick={()=>setActiveTab('add')}>➕ <TitleText text="單題圖文新增" /></button>
+        <button className={`pixel-btn ${activeTab==='list' ? 'btn-blue' : 'btn-gray'}`} style={styles.tabBtn} onClick={()=>setActiveTab('list')}>📚 <TitleText text="題庫總覽" /></button>
+        <button className={`pixel-btn ${activeTab==='analytics' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='analytics'?'#4a4a4a':''}} onClick={()=>setActiveTab('analytics')}>📊 <TitleText text="數據分析" /></button>
+        <button className={`pixel-btn ${activeTab==='settings' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='settings'?'#4a4a4a':''}} onClick={()=>setActiveTab('settings')}>⚙️ <TitleText text="系統設定" /></button>
+        <button className={`pixel-btn ${activeTab==='battle' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='battle'?'#4a4a4a':''}} onClick={()=>setActiveTab('battle')}><img src={BATTLE_ICONS.battle} alt="" style={{ width: '1.2em', height: '1.2em', verticalAlign: '-0.2em' }} /> <TitleText text="搶答對抗" /></button>
       </div>
 
       {/* --- ⚔️ 搶答對抗：參加對象沿用「班級經營」目前選的群組，排除今日缺席生 --- */}
       {activeTab === 'battle' && (
-        <BattleHost students={students} absentIds={absentIds} groupFilter={groupFilter} />
+        <div className="view-enter"><BattleHost students={students} absentIds={absentIds} groupFilter={groupFilter} /></div>
       )}
 
       {/* --- 🌟 Dojo 班級經營區塊 --- */}
       {activeTab === 'dojo' && (
-        <div className="pixel-card" style={{...styles.card, backgroundColor: '#fdf6e3'}}>
+        <div className="pixel-card view-enter" style={{...styles.card, backgroundColor: '#fdf6e3'}}>
 
           {/* 🌟 群組切換：五年忠班（Email 前綴 typs111）／其他使用者／全部，下方列表、座位表、抽籤、全班加扣分都只作用在這個群組 */}
           <div style={{display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '15px', flexWrap: 'wrap'}}>
             <span style={{fontWeight: 'bold', color: '#4a4a4a', fontSize: '1.2rem'}}>👥 <TitleText text="目前群組：" /></span>
             <button className={`pixel-btn ${groupFilter === 'zhong' ? 'btn-yellow' : 'btn-gray'}`} style={{color: '#4a4a4a', padding: '8px 15px'}} onClick={() => setGroupFilter('zhong')}>
-              五年忠班（{students.filter(s => isZhongClassEmail(s.email)).length}）
+              <TitleText text="五年忠班" />（{students.filter(s => isZhongClassEmail(s.email)).length}）
             </button>
             <button className={`pixel-btn ${groupFilter === 'others' ? 'btn-yellow' : 'btn-gray'}`} style={{color: '#4a4a4a', padding: '8px 15px'}} onClick={() => setGroupFilter('others')}>
-              其他使用者（{students.filter(s => !isZhongClassEmail(s.email)).length}）
+              <TitleText text="其他使用者" />（{students.filter(s => !isZhongClassEmail(s.email)).length}）
             </button>
             <button className={`pixel-btn ${groupFilter === 'all' ? 'btn-yellow' : 'btn-gray'}`} style={{color: '#4a4a4a', padding: '8px 15px'}} onClick={() => setGroupFilter('all')}>
-              全部（{students.length}）
+              <TitleText text="全部" />（{students.length}）
             </button>
           </div>
 
           <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', borderBottom: '2px dashed #ccc', paddingBottom: '15px', flexWrap: 'wrap', gap: '10px'}}>
             <div style={{display: 'flex', gap: '10px', alignItems: 'center'}}>
-              <button className={`pixel-btn ${dojoMode === 'list' ? 'btn-yellow' : 'btn-gray'}`} style={{color: '#4a4a4a', padding: '10px'}} onClick={() => setDojoMode('list')}>📋 一般列表</button>
-              <button className={`pixel-btn ${dojoMode === 'seat' ? 'btn-yellow' : 'btn-gray'}`} style={{color: '#4a4a4a', padding: '10px'}} onClick={() => setDojoMode('seat')}>🪑 自訂座位表</button>
+              <button className={`pixel-btn ${dojoMode === 'list' ? 'btn-yellow' : 'btn-gray'}`} style={{color: '#4a4a4a', padding: '10px'}} onClick={() => setDojoMode('list')}>📋 <TitleText text="一般列表" /></button>
+              <button className={`pixel-btn ${dojoMode === 'seat' ? 'btn-yellow' : 'btn-gray'}`} style={{color: '#4a4a4a', padding: '10px'}} onClick={() => setDojoMode('seat')}>🪑 <TitleText text="自訂座位表" /></button>
               
               {/* 🌟 這是您要的左上方「刪除模式」開關按鈕 */}
               <button 
@@ -901,7 +901,7 @@ const TeacherDashboard = ({ user }) => {
                 style={{color: isDeleteMode ? 'white' : '#4a4a4a', padding: '10px'}} 
                 onClick={() => setIsDeleteMode(!isDeleteMode)}
               >
-                {isDeleteMode ? '退出刪除模式' : '🗑️ 刪除學生'}
+                {isDeleteMode ? <TitleText text="退出刪除模式" /> : <>🗑️ <TitleText text="刪除學生" /></>}
               </button>
 
               {/* 🌟 缺席名單重設按鈕：只重設目前群組，新的一堂課開始時一鍵讓學生恢復到班狀態（缺席名單本身也會在每天 00:00 自動歸零） */}
@@ -912,7 +912,7 @@ const TeacherDashboard = ({ user }) => {
                   onClick={handleClearAbsent}
                   title="清除目前群組的缺席登記，讓學生恢復到班狀態"
                 >
-                  🔄 重設出席（{groupAbsentCount} 人缺席）
+                  🔄 <TitleText text="重設出席" />（{groupAbsentCount} 人缺席）
                 </button>
               )}
 
@@ -932,22 +932,22 @@ const TeacherDashboard = ({ user }) => {
                   onChange={(e) => setNewStudentEmail(e.target.value)}
                   style={{padding: '8px', border: '3px solid #4a4a4a', width: '150px'}}
                 />
-                <button type="submit" className="pixel-btn btn-blue" style={{padding: '8px'}}>➕ 綁定新增</button>
+                <button type="submit" className="pixel-btn btn-blue" style={{padding: '8px'}}>➕ <TitleText text="綁定新增" /></button>
               </form>
             </div>
             
             <div style={{display: 'flex', gap: '10px', alignItems: 'center'}}>
-              <button className="pixel-btn btn-blue" style={{padding: '10px 20px', fontSize: '1.2rem'}} onClick={() => setShowPicker(true)}>🎲 隨機抽籤</button>
-              <button className="pixel-btn btn-blue" style={{padding: '10px 20px', fontSize: '1.2rem'}} onClick={() => setShowTimer(true)}>⏱️ 倒數計時</button>
+              <button className="pixel-btn btn-blue" style={{padding: '10px 20px', fontSize: '1.2rem'}} onClick={() => setShowPicker(true)}>🎲 <TitleText text="隨機抽籤" /></button>
+              <button className="pixel-btn btn-blue" style={{padding: '10px 20px', fontSize: '1.2rem'}} onClick={() => setShowTimer(true)}>⏱️ <TitleText text="倒數計時" /></button>
               
               <div style={{borderLeft: '2px solid #ccc', height: '30px', margin: '0 10px'}}></div>
               <span style={{fontWeight: 'bold', color: '#4a4a4a', fontSize: '1.2rem'}}><TitleText text="全班：" /></span>
               <div style={{display: 'flex', gap: '5px'}}>
-                <button className="pixel-btn btn-blue" style={{padding: '5px 10px', fontSize: '1rem'}} onClick={() => handleUpdateCoins('all', 1)}>+1</button>
-                <button className="pixel-btn btn-blue" style={{padding: '5px 10px', fontSize: '1rem'}} onClick={() => handleUpdateCoins('all', 5)}>+5</button>
-                <button className="pixel-btn btn-blue" style={{padding: '5px 10px', fontSize: '1rem'}} onClick={() => handleUpdateCoins('all', 10)}>+10</button>
-                <button className="pixel-btn btn-red" style={{padding: '5px 10px', fontSize: '1rem'}} onClick={() => handleUpdateCoins('all', -1)}>-1</button>
-                <button className="pixel-btn btn-red" style={{padding: '5px 10px', fontSize: '1rem'}} onClick={() => handleUpdateCoins('all', -5)}>-5</button>
+                <button className="pixel-btn btn-blue" style={{padding: '5px 10px', fontSize: '1rem'}} onClick={() => handleUpdateCoins('all', 1)}><TitleText text="+1" /></button>
+                <button className="pixel-btn btn-blue" style={{padding: '5px 10px', fontSize: '1rem'}} onClick={() => handleUpdateCoins('all', 5)}><TitleText text="+5" /></button>
+                <button className="pixel-btn btn-blue" style={{padding: '5px 10px', fontSize: '1rem'}} onClick={() => handleUpdateCoins('all', 10)}><TitleText text="+10" /></button>
+                <button className="pixel-btn btn-red" style={{padding: '5px 10px', fontSize: '1rem'}} onClick={() => handleUpdateCoins('all', -1)}><TitleText text="-1" /></button>
+                <button className="pixel-btn btn-red" style={{padding: '5px 10px', fontSize: '1rem'}} onClick={() => handleUpdateCoins('all', -5)}><TitleText text="-5" /></button>
               </div>
             </div>
           </div>
@@ -974,8 +974,8 @@ const TeacherDashboard = ({ user }) => {
                   <input type="number" min="1" max="15" value={gridRows} onChange={e => setGridRows(parseInt(e.target.value) || 1)} style={{width: '60px', padding: '5px', border: '3px solid #4a4a4a', borderRadius: '5px', fontSize: '1.1rem'}}/>
                 </div>
                 
-                <button className="pixel-btn btn-blue" style={{padding: '8px 15px', fontSize: '1.1rem'}} onClick={handleRandomSeating}>🎲 隨機入座 (針對未入座者)</button>
-                <button className="pixel-btn btn-red" style={{padding: '8px 15px', fontSize: '1.1rem'}} onClick={handleClearSeats}>🧹 清空全部座位</button>
+                <button className="pixel-btn btn-blue" style={{padding: '8px 15px', fontSize: '1.1rem'}} onClick={handleRandomSeating}>🎲 <TitleText text="隨機入座 (針對未入座者)" /></button>
+                <button className="pixel-btn btn-red" style={{padding: '8px 15px', fontSize: '1.1rem'}} onClick={handleClearSeats}>🧹 <TitleText text="清空全部座位" /></button>
               </div>
 
               <div style={{marginBottom: '20px', padding: '15px', backgroundColor: '#e8e8e8', borderRadius: '10px', minHeight: '130px', display: 'flex', gap: '10px', flexWrap: 'wrap', border: '3px dashed #b2bec3'}} onDrop={(e) => handleDrop(e, -1)} onDragOver={allowDrop}>
@@ -1009,7 +1009,7 @@ const TeacherDashboard = ({ user }) => {
 
       {/* --- CSV 匯入 --- */}
       {activeTab === 'import' && (
-        <div className="pixel-card" style={styles.card}>
+        <div className="pixel-card view-enter" style={styles.card}>
           <h3 style={styles.sectionTitle}>📂 <TitleText text="匯入題庫 CSV" /></h3>
 
           {/* 🌟 CSV 格式說明 + 範例檔下載，避免老師猜欄位格式 */}
@@ -1019,7 +1019,7 @@ const TeacherDashboard = ({ user }) => {
             <p style={{margin: '4px 0'}}>「正確答案」欄位可填 <strong>1/2/3/4</strong>（對應選項一~四）或直接填 <strong>A/B/C/D</strong>。</p>
             <p style={{margin: '4px 0'}}>檔案請存成 <strong>CSV（逗號分隔）UTF-8</strong> 格式，不確定的話直接下載範例檔照著填最保險！</p>
             <button type="button" className="pixel-btn btn-yellow" style={{padding: '8px 15px', marginTop: '10px', color: '#4a4a4a'}} onClick={handleDownloadSampleCSV}>
-              📥 下載範例 CSV
+              📥 <TitleText text="下載範例 CSV" />
             </button>
           </div>
 
@@ -1054,7 +1054,7 @@ const TeacherDashboard = ({ user }) => {
 
       {/* --- 單題圖文新增 --- */}
       {activeTab === 'add' && (
-        <form className="pixel-card" style={styles.card} onSubmit={handleManualSubmit}>
+        <form className="pixel-card view-enter" style={styles.card} onSubmit={handleManualSubmit}>
            <h3 style={styles.sectionTitle}>➕ <TitleText text="新增圖文題目" /></h3>
            <div style={{...styles.inputGroup, textAlign: 'left'}}>
              <label style={styles.label}>選擇科目：</label>
@@ -1116,13 +1116,13 @@ const TeacherDashboard = ({ user }) => {
             <textarea style={{...styles.input, height: '80px'}} value={explanation} onChange={(e) => setExplanation(e.target.value)} placeholder="例如：面積公式是底×高÷2，請注意有沒有除以2喔！" />
           </div>
 
-          <button type="submit" className="pixel-btn btn-blue" style={{width: '100%', padding: '15px', fontSize: '1.2rem'}} disabled={isSubmitting}>✅ 儲存題目</button>
+          <button type="submit" className="pixel-btn btn-blue" style={{width: '100%', padding: '15px', fontSize: '1.2rem'}} disabled={isSubmitting}>✅ <TitleText text="儲存題目" /></button>
         </form>
       )}
 
       {/* --- 題庫總覽 --- */}
       {activeTab === 'list' && (
-        <div className="pixel-card" style={styles.card}>
+        <div className="pixel-card view-enter" style={styles.card}>
           <h3 style={styles.sectionTitle}>📚 <TitleText text="已建立的題庫" /> ({filteredQuestions.length} / {questionsList.length} 題)</h3>
 
           {/* 🌟 科目／單元篩選器，方便從大量題庫中快速找到特定課別 */}
@@ -1161,7 +1161,7 @@ const TeacherDashboard = ({ user }) => {
                    <span style={{backgroundColor: '#6e85b7', color: '#fff', fontSize: '0.9rem', padding: '2px 8px', borderRadius: '10px', margin: '0 8px'}}>{q.unit || '未分類'}</span>
                    {q.content}
                  </span>
-                 <button className="pixel-btn btn-red" style={{padding:'5px'}} onClick={()=>handleDelete(q.id)}>刪除</button>
+                 <button className="pixel-btn btn-red" style={{padding:'5px'}} onClick={()=>handleDelete(q.id)}><TitleText text="刪除" /></button>
                </div>
                {q.imageUrl && <img src={q.imageUrl} alt="圖" style={{maxHeight:'100px', marginTop:'10px'}} />}
                <div style={{marginTop:'10px', color:'#7f8c8d'}}>正確答案：{q.correct_answer}</div>
@@ -1172,7 +1172,7 @@ const TeacherDashboard = ({ user }) => {
 
       {/* --- 🌟 學習數據分析 --- */}
       {activeTab === 'analytics' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        <div className="view-enter" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
 
           {/* 🌟 科目／單元篩選器，套用到下方場次紀錄與錯題排行榜 */}
           <div className="pixel-card" style={{...styles.card, padding: '15px'}}>
@@ -1315,7 +1315,7 @@ const TeacherDashboard = ({ user }) => {
 
       {/* --- 🌟 系統設定 --- */}
       {activeTab === 'settings' && (
-        <div className="pixel-card" style={styles.card}>
+        <div className="pixel-card view-enter" style={styles.card}>
           <h3 style={styles.sectionTitle}>⚙️ <TitleText text="系統設定" /></h3>
 
           {isLoadingSettings ? (
@@ -1354,7 +1354,7 @@ const TeacherDashboard = ({ user }) => {
               </div>
 
               <button className="pixel-btn btn-blue" style={{width: '100%', padding: '15px', fontSize: '1.2rem'}} onClick={saveSettings} disabled={isSavingSettings}>
-                {isSavingSettings ? '⏳ 儲存中...' : '💾 儲存設定'}
+                {isSavingSettings ? <>⏳ <TitleText text="儲存中..." /></> : <>💾 <TitleText text="儲存設定" /></>}
               </button>
               {settingsSaved && <p style={{color: '#8ca279', fontWeight: 'bold', marginTop: '10px'}}>✅ 設定已儲存！</p>}
             </>
@@ -1375,9 +1375,9 @@ const TeacherDashboard = ({ user }) => {
             {!timerActive && (
               <>
                 <div style={{display: 'flex', justifyContent: 'center', gap: '10px', marginBottom: '15px'}}>
-                  <button className="pixel-btn btn-gray" onClick={() => setTimeLeft(60)}>1 分鐘</button>
-                  <button className="pixel-btn btn-gray" onClick={() => setTimeLeft(180)}>3 分鐘</button>
-                  <button className="pixel-btn btn-gray" onClick={() => setTimeLeft(300)}>5 分鐘</button>
+                  <button className="pixel-btn btn-gray" onClick={() => setTimeLeft(60)}><TitleText text="1 分鐘" /></button>
+                  <button className="pixel-btn btn-gray" onClick={() => setTimeLeft(180)}><TitleText text="3 分鐘" /></button>
+                  <button className="pixel-btn btn-gray" onClick={() => setTimeLeft(300)}><TitleText text="5 分鐘" /></button>
                 </div>
                 
                 <div style={{display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px', marginBottom: '25px'}}>
@@ -1392,19 +1392,19 @@ const TeacherDashboard = ({ user }) => {
                     style={{width: '70px', padding: '8px', fontSize: '1.2rem', textAlign: 'center', border: '3px solid #4a4a4a'}} 
                     value={customSeconds} onChange={e => setCustomSeconds(e.target.value)} 
                   />
-                  <button className="pixel-btn btn-yellow" style={{padding: '8px 15px', color: '#4a4a4a'}} onClick={handleSetCustomTime}>設定</button>
+                  <button className="pixel-btn btn-yellow" style={{padding: '8px 15px', color: '#4a4a4a'}} onClick={handleSetCustomTime}><TitleText text="設定" /></button>
                 </div>
               </>
             )}
 
             <div style={{display: 'flex', justifyContent: 'center', gap: '15px'}}>
               <button className="pixel-btn btn-blue" style={{fontSize: '1.5rem', padding: '10px 30px'}} onClick={() => setTimerActive(!timerActive)}>
-                {timerActive ? '暫停' : '開始'}
+                <TitleText text={timerActive ? '暫停' : '開始'} />
               </button>
               <button className="pixel-btn btn-red" style={{fontSize: '1.5rem', padding: '10px 30px'}} onClick={() => {setTimerActive(false); setTimeLeft(0);}}>
-                重設
+                <TitleText text="重設" />
               </button>
-              <button className="pixel-btn btn-gray" style={{fontSize: '1.5rem', padding: '10px 30px'}} onClick={() => setShowTimer(false)}>關閉</button>
+              <button className="pixel-btn btn-gray" style={{fontSize: '1.5rem', padding: '10px 30px'}} onClick={() => setShowTimer(false)}><TitleText text="關閉" /></button>
             </div>
           </div>
         </div>
@@ -1438,7 +1438,7 @@ const TeacherDashboard = ({ user }) => {
 
             <div style={{display: 'flex', justifyContent: 'center', gap: '15px'}}>
               <button className="pixel-btn btn-yellow" style={{fontSize: '1.5rem', padding: '10px 30px', color: '#4a4a4a'}} onClick={handleStartPick} disabled={isPicking}>
-                {isPicking ? '抽籤中...' : '抽出幸運兒！'}
+                <TitleText text={isPicking ? '抽籤中...' : '抽出幸運兒！'} />
               </button>
               
               {pickedStudent && !isPicking && (
@@ -1447,7 +1447,7 @@ const TeacherDashboard = ({ user }) => {
                 </button>
               )}
               
-              <button className="pixel-btn btn-gray" style={{fontSize: '1.5rem', padding: '10px 30px'}} onClick={() => setShowPicker(false)}>關閉</button>
+              <button className="pixel-btn btn-gray" style={{fontSize: '1.5rem', padding: '10px 30px'}} onClick={() => setShowPicker(false)}><TitleText text="關閉" /></button>
             </div>
           </div>
         </div>

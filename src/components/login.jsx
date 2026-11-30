@@ -74,7 +74,7 @@ const Login = ({ onLoginSuccess }) => {
         <p style={{ fontSize: '1.2rem', color: '#7f8c8d', marginBottom: '30px' }}>請使用 Google 帳號登入系統</p>
 
         <button className="pixel-btn btn-blue" style={styles.loginBtn} onClick={handleGoogleLogin}>
-          🔑 Google 一鍵登入
+          🔑 <TitleText text="Google 一鍵登入" />
         </button>
 
         <div style={{ marginTop: '25px', padding: '15px', backgroundColor: '#fdf6e3', borderRadius: '10px', border: '3px dashed #d6b75a', textAlign: 'left' }}>

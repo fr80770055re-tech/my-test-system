@@ -237,9 +237,9 @@ const Quiz = ({ user, config, onBack }) => {
           </ul>
           {menuError && <div className="pixel-box" role="alert" style={styles.inlineNotice}>{menuError}</div>}
           <button className="pixel-btn btn-blue" style={styles.actionBtn} onClick={startGame} disabled={isSubmitting}>
-            {isSubmitting ? '⏳ 載入考卷中...' : `⚔️ 出發！${reward > 0 ? `（最多 ${reward} 金幣）` : ''}`}
+            {isSubmitting ? <>⏳ <TitleText text="載入考卷中..." /></> : <>⚔️ <TitleText text="出發！" />{reward > 0 ? `（最多 ${reward} 金幣）` : ''}</>}
           </button>
-          <button className="pixel-btn btn-ghost" style={{...styles.actionBtn, ...styles.secondaryBtn}} onClick={() => onBack()}>⬅ 返回主頁</button>
+          <button className="pixel-btn btn-ghost" style={{...styles.actionBtn, ...styles.secondaryBtn}} onClick={() => onBack()}>⬅ <TitleText text="返回主頁" /></button>
         </div>
       )}
 
@@ -248,7 +248,7 @@ const Quiz = ({ user, config, onBack }) => {
           <div style={styles.playHeader}>
             <span style={styles.roundLabel}>{isFirstRound ? '🎯 第一次作答' : '💪 錯題重測'}</span>
             <button className="pixel-btn btn-ghost" style={styles.leaveBtn} onClick={() => setShowLeaveConfirm(true)} disabled={!!feedback}>
-              ✕ 離開
+              ✕ <TitleText text="離開" />
             </button>
           </div>
 
@@ -320,7 +320,7 @@ const Quiz = ({ user, config, onBack }) => {
                 disabled={!selectedOpt}
                 onClick={confirmAnswer}
               >
-                {selectedOpt ? `✔ 確定選 ${selectedOpt}` : '先點一個答案'}
+                {selectedOpt ? <>✔ <TitleText text="確定選" /> {selectedOpt}</> : <TitleText text="先點一個答案" />}
               </button>
             )}
           </div>
@@ -330,7 +330,7 @@ const Quiz = ({ user, config, onBack }) => {
       {gameState === 'reviewMistakes' && (
         <div className="pixel-card" style={styles.card}>
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '8px' }}>
-            <button className="pixel-btn btn-ghost" style={styles.leaveBtn} onClick={() => setShowLeaveConfirm(true)}>✕ 離開</button>
+            <button className="pixel-btn btn-ghost" style={styles.leaveBtn} onClick={() => setShowLeaveConfirm(true)}>✕ <TitleText text="離開" /></button>
           </div>
           <h2 style={styles.title}>🧐 <TitleText text="再想一想！" /></h2>
           <p style={styles.lead}>看完提示，答錯的 {mistakes.length} 題可以再挑戰一次。<br />這是最後一次機會，加油！</p>
@@ -347,7 +347,7 @@ const Quiz = ({ user, config, onBack }) => {
           </div>
 
           <button className="pixel-btn btn-blue" style={styles.actionBtn} onClick={handleRetryMistakes}>
-            ⚔️ 我準備好了，再挑戰一次！
+            ⚔️ <TitleText text="我準備好了，再挑戰一次！" />
           </button>
         </div>
       )}
@@ -381,7 +381,7 @@ const Quiz = ({ user, config, onBack }) => {
               {coinSave === 'error' && (
                 <div className="pixel-box" style={styles.coinPending}>
                   <p style={{ margin: '0 0 10px' }}>😅 {coinsEarned} 金幣還沒存好，可能是網路斷掉了。</p>
-                  <button className="pixel-btn btn-yellow" style={styles.dialogBtn} onClick={() => saveCoins(coinsEarned)}>🔄 再存一次</button>
+                  <button className="pixel-btn btn-yellow" style={styles.dialogBtn} onClick={() => saveCoins(coinsEarned)}>🔄 <TitleText text="再存一次" /></button>
                 </div>
               )}
             </div>
@@ -408,14 +408,14 @@ const Quiz = ({ user, config, onBack }) => {
           )}
 
           {coinsEarned > 0 && coinSave === 'saved' && (
-            <button className="pixel-btn btn-blue" style={styles.actionBtn} onClick={() => onBack('shop')}>🛍️ 去商城逛逛</button>
+            <button className="pixel-btn btn-blue" style={styles.actionBtn} onClick={() => onBack('shop')}>🛍️ <TitleText text="去商城逛逛" /></button>
           )}
           <button
             className={`pixel-btn ${coinsEarned > 0 && coinSave === 'saved' ? 'btn-ghost' : 'btn-blue'}`}
             style={{...styles.actionBtn, ...(coinsEarned > 0 && coinSave === 'saved' ? styles.secondaryBtn : null)}}
             onClick={() => onBack()}
           >
-            回首頁
+            <TitleText text="回首頁" />
           </button>
         </div>
       )}
@@ -425,8 +425,8 @@ const Quiz = ({ user, config, onBack }) => {
           title="要離開測驗嗎？"
           onClose={() => setShowLeaveConfirm(false)}
           actions={<>
-            <button className="pixel-btn btn-blue" style={styles.dialogBtn} onClick={() => setShowLeaveConfirm(false)}>繼續作答</button>
-            <button className="pixel-btn btn-ghost" style={styles.dialogBtn} onClick={() => onBack()}>離開</button>
+            <button className="pixel-btn btn-blue" style={styles.dialogBtn} onClick={() => setShowLeaveConfirm(false)}><TitleText text="繼續作答" /></button>
+            <button className="pixel-btn btn-ghost" style={styles.dialogBtn} onClick={() => onBack()}><TitleText text="離開" /></button>
           </>}
         >
           現在離開的話，這次測驗<strong>拿不到金幣</strong>喔！

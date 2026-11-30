@@ -168,7 +168,7 @@ const BattlePlayer = ({ user, battle, onLeave }) => {
           <h2 style={styles.title}><Ico n="finish" /> <TitleText text="對抗結束！" /></h2>
           {(me?.rank <= 3 || (mode === 'team' && team && battle.results?.winner === team)) && <Confetti burstKey={`${gameId}-end`} amount={180} />}
           <BattleResults results={battle.results} me={me?.rank ? { rank: me.rank, score: me.score || 0, reward: me.reward?.total || 0 } : null} />
-          <button className="pixel-btn btn-ghost" style={{ ...styles.actionBtn, marginTop: '24px' }} onClick={onLeave}>⬅ 回主頁</button>
+          <button className="pixel-btn btn-ghost" style={{ ...styles.actionBtn, marginTop: '24px' }} onClick={onLeave}>⬅ <TitleText text="回主頁" /></button>
         </div>
       </div>
     );

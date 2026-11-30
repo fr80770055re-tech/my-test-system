@@ -364,8 +364,8 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
           <div style={styles.form}>
             <Field label="模式">
               <div style={styles.choiceRow}>
-                <Choice active={mode === 'solo'} onClick={() => setMode('solo')}><Ico n="solo" /> 個人組</Choice>
-                <Choice active={mode === 'team'} onClick={() => setMode('team')}><Ico n="red" /><Ico n="blue" /> 團體組（紅藍對抗）</Choice>
+                <Choice active={mode === 'solo'} onClick={() => setMode('solo')}><Ico n="solo" /> <TitleText text="個人組" /></Choice>
+                <Choice active={mode === 'team'} onClick={() => setMode('team')}><Ico n="red" /><Ico n="blue" /> <TitleText text="團體組（紅藍對抗）" /></Choice>
               </div>
             </Field>
             <Field label="科目">
@@ -381,12 +381,12 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
             </Field>
             <Field label="每題秒數">
               <div style={styles.choiceRow}>
-                {TIME_LIMIT_CHOICES.map(s => <Choice key={s} active={timeLimit === s} onClick={() => setTimeLimit(s)}>{s} 秒</Choice>)}
+                {TIME_LIMIT_CHOICES.map(s => <Choice key={s} active={timeLimit === s} onClick={() => setTimeLimit(s)}><TitleText text={`${s} 秒`} /></Choice>)}
               </div>
             </Field>
             <Field label="題數">
               <div style={styles.choiceRow}>
-                {QUESTION_COUNT_CHOICES.map(n => <Choice key={n} active={questionCount === n} onClick={() => setQuestionCount(n)}>{n} 題</Choice>)}
+                {QUESTION_COUNT_CHOICES.map(n => <Choice key={n} active={questionCount === n} onClick={() => setQuestionCount(n)}><TitleText text={`${n} 題`} /></Choice>)}
               </div>
               <p style={styles.hint}>
                 這個單元共有 {availableCount} 題{availableCount < questionCount && availableCount > 0 ? `，不足 ${questionCount} 題會全部用上` : ''}。
@@ -399,7 +399,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
             </div>
             {error && <div role="alert" style={styles.error}>{error}</div>}
             <button className="pixel-btn btn-blue" style={styles.bigBtn} onClick={createGame} disabled={busy || availableCount === 0}>
-              {busy ? '開房中...' : <><Ico n="lobby" /> 開房，讓學生進場</>}
+              {busy ? <TitleText text="開房中..." /> : <><Ico n="lobby" /> <TitleText text="開房，讓學生進場" /></>}
             </button>
           </div>
         )}
@@ -416,7 +416,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
           if (status === 'lobby') { if (window.confirm('確定取消這個房間？學生會回到主頁。')) closeRoom(); }
           else if (window.confirm('確定現在就結束對抗並結算？')) endGame();
         }}>
-          {status === 'lobby' ? '取消房間' : '⏹ 提前結束'}
+          {status === 'lobby' ? <TitleText text="取消房間" /> : <>⏹ <TitleText text="提前結束" /></>}
         </button>
       )}
     </div>
@@ -425,7 +425,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
   const hostWarning = !isHost && status !== 'ended' && (
     <div className="pixel-box" style={styles.notice}>
       ⚠️ 這場對抗由另一個老師視窗主控，這裡只能觀看。
-      <button className="pixel-btn btn-yellow" style={{ ...styles.smallBtn, marginLeft: '10px' }} onClick={takeOverHost}>改由這裡主控</button>
+      <button className="pixel-btn btn-yellow" style={{ ...styles.smallBtn, marginLeft: '10px' }} onClick={takeOverHost}><TitleText text="改由這裡主控" /></button>
     </div>
   );
 
@@ -457,10 +457,10 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
         {error && <div role="alert" style={styles.error}>{error}</div>}
         <div style={styles.choiceRow}>
           {game.mode === 'team' && (
-            <button className="pixel-btn btn-yellow" style={styles.midBtn} onClick={reshuffleTeams} disabled={!isHost || players.length < 2}>🎲 重抽隊伍</button>
+            <button className="pixel-btn btn-yellow" style={styles.midBtn} onClick={reshuffleTeams} disabled={!isHost || players.length < 2}>🎲 <TitleText text="重抽隊伍" /></button>
           )}
           <button className="pixel-btn btn-blue" style={{ ...styles.midBtn, flex: 1 }} onClick={startBattle} disabled={!isHost || busy || players.length === 0}>
-            {players.length === 0 ? '等學生進場...' : `▶️ 開始對抗（${game.questionCount} 題）`}
+            {players.length === 0 ? <TitleText text="等學生進場..." /> : <>▶️ <TitleText text="開始對抗" />（{game.questionCount} 題）</>}
           </button>
         </div>
       </div>
@@ -503,7 +503,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
         {status === 'question' ? (
           <div style={styles.choiceRow}>
             <span style={styles.answered}>已作答 {answerCount} / {players.length} 人</span>
-            <button className="pixel-btn btn-yellow" style={styles.midBtn} onClick={() => revealQuestion(qIndex)} disabled={!isHost}>⏭ 提前公布答案</button>
+            <button className="pixel-btn btn-yellow" style={styles.midBtn} onClick={() => revealQuestion(qIndex)} disabled={!isHost}>⏭ <TitleText text="提前公布答案" /></button>
           </div>
         ) : (
           <div style={styles.revealRow}>
@@ -519,7 +519,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
               ))}
             </ol>
             <button className="pixel-btn btn-blue" style={styles.bigBtn} onClick={goNext} disabled={!isHost}>
-              {qIndex + 1 < game.questionCount ? `▶️ 下一題（第 ${qIndex + 2} 題）` : <><Ico n="finish" /> 公布最終結果</>}
+              {qIndex + 1 < game.questionCount ? <>▶️ <TitleText text="下一題" />（第 {qIndex + 2} 題）</> : <><Ico n="finish" /> <TitleText text="公布最終結果" /></>}
             </button>
           </div>
         )}
@@ -534,7 +534,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
       <h3 style={styles.title}><Ico n="finish" /> <TitleText text="對抗結束！" /></h3>
       <Confetti burstKey={gameId} amount={200} />
       <BattleResults results={game.results} />
-      <button className="pixel-btn btn-blue" style={{ ...styles.bigBtn, marginTop: '24px' }} onClick={closeRoom}><Ico n="lobby" /> 關閉房間，學生回主頁</button>
+      <button className="pixel-btn btn-blue" style={{ ...styles.bigBtn, marginTop: '24px' }} onClick={closeRoom}><Ico n="lobby" /> <TitleText text="關閉房間，學生回主頁" /></button>
     </div>
   );
 };

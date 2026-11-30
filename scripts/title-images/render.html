@@ -5,8 +5,8 @@
 window.renderAll = async () => {
   await document.fonts.load('96px chalk', '測');
   const list = await (await fetch('../title-images.json')).json();
-  const SIZE = 96, results = [];
-  for (const [id, text] of list) {
+  const results = [];
+  for (const [id, text, SIZE = 96] of list) {
     const c = document.createElement('canvas'), ctx = c.getContext('2d');
     ctx.font = `${SIZE}px chalk`;
     const m = ctx.measureText(text);

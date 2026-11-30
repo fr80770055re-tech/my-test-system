@@ -8,7 +8,7 @@ head = '''// 🌟 標題圖：用 justfont「chalkdayfont」在本機排好字�
 // 這個檔案由 scripts/title-images/gen-map.py 產生；要新增標題請看 scripts/README-title-images.md。
 '''
 imports, rows = [], []
-for i, (key, text) in enumerate(items):
+for i, (key, text, *_) in enumerate(items):
     with open(os.path.join(ROOT, 'src', 'assets', 'titles', f'{key}.png'), 'rb') as f:
         w, h = struct.unpack('>II', f.read(24)[16:24])
     imports.append(f"import t{i} from '../assets/titles/{key}.png';")

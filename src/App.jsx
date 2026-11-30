@@ -39,7 +39,7 @@ class ErrorBoundary extends React.Component {
             <h2 style={{ fontSize: '1.8rem', margin: '0 0 12px' }}>😅 <TitleText text="糟糕，畫面卡住了" /></h2>
             <p style={{ fontSize: '1.2rem', lineHeight: 1.5, margin: '0 0 20px' }}>按下面的按鈕再試一次。<br />如果一直出現，請告訴老師。</p>
             <button className="pixel-btn btn-blue" style={{ width: '100%', minHeight: '56px', fontSize: '1.4rem' }} onClick={() => window.location.reload()}>
-              🔄 再試一次
+              🔄 <TitleText text="再試一次" />
             </button>
             <details style={{ marginTop: '20px', textAlign: 'left', fontSize: '0.95rem' }}>
               <summary style={{ cursor: 'pointer' }}>給老師看的錯誤資訊</summary>
@@ -138,14 +138,14 @@ function MainApp() {
             style={{ minHeight: '44px', padding: '5px 15px', fontSize: '1rem' }}
             onClick={() => window.location.reload()}
           >
-            立即重新整理
+            <TitleText text="立即重新整理" />
           </button>
           <button
             className="pixel-btn btn-ghost"
             style={{ minHeight: '44px', padding: '5px 15px', fontSize: '1rem' }}
             onClick={() => setUpdateDismissed(true)}
           >
-            {isMobile ? '稍後' : '稍後再說'}
+            <TitleText text={isMobile ? '稍後' : '稍後再說'} />
           </button>
         </div>
       )}
@@ -165,13 +165,15 @@ function MainApp() {
                 onClick={() => setCurrentView(currentView === "teacher" ? "studentHome" : "teacher")}
                 style={{ marginRight: isMobile ? 0 : '10px', padding: '5px 10px', fontSize: '1rem', flexShrink: 0 }}
               >
-                {isMobile ? (currentView === "teacher" ? "學生" : "後台") : `切換至 ${currentView === "teacher" ? "學生主頁" : "教師後台"}`}
+                <TitleText text={isMobile ? (currentView === "teacher" ? "學生" : "後台") : `切換至 ${currentView === "teacher" ? "學生主頁" : "教師後台"}`} />
               </button>
             )}
             
-            <button className="pixel-btn btn-red" onClick={() => setShowLogoutConfirm(true)} style={{ minHeight: '44px', padding: '5px 12px', fontSize: '1rem', flexShrink: 0 }}>登出</button>
+            <button className="pixel-btn btn-red" onClick={() => setShowLogoutConfirm(true)} style={{ minHeight: '44px', padding: '5px 12px', fontSize: '1rem', flexShrink: 0 }}><TitleText text="登出" /></button>
           </div>
 
+          {/* 換頁轉場：切換主頁／測驗／後台／對抗時，用 key 讓新畫面重新播一次板擦動畫 */}
+          <div key={inBattle ? 'battle' : currentView} className="view-enter">
           {inBattle && (
             <Suspense fallback={<PageLoading />}>
               <BattlePlayer user={currentUser} battle={liveBattle} onLeave={() => setLeftBattleId(liveBattle.id)} />
@@ -203,6 +205,7 @@ function MainApp() {
               <TeacherDashboard user={currentUser} />
             )}
           </Suspense>
+          </div>
 
           {/* 手機版學生主頁底部有分頁列，版權字樣移到分頁列上方 */}
           {showLogoutConfirm && (
@@ -210,8 +213,8 @@ function MainApp() {
               title="要登出嗎？"
               onClose={() => setShowLogoutConfirm(false)}
               actions={<>
-                <button className="pixel-btn btn-blue" style={{ width: '100%', minHeight: '52px', fontSize: '1.2rem' }} onClick={() => setShowLogoutConfirm(false)}>繼續使用</button>
-                <button className="pixel-btn btn-ghost" style={{ width: '100%', minHeight: '52px', fontSize: '1.2rem' }} onClick={handleLogout}>登出</button>
+                <button className="pixel-btn btn-blue" style={{ width: '100%', minHeight: '52px', fontSize: '1.2rem' }} onClick={() => setShowLogoutConfirm(false)}><TitleText text="繼續使用" /></button>
+                <button className="pixel-btn btn-ghost" style={{ width: '100%', minHeight: '52px', fontSize: '1.2rem' }} onClick={handleLogout}><TitleText text="登出" /></button>
               </>}
             >
               登出後要重新用 Google 帳號登入喔！

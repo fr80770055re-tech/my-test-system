@@ -83,6 +83,12 @@ html, body {
   text-shadow: 1px 0 #4a4a4a, -1px 0 #4a4a4a, 0 1px #4a4a4a, 0 -1px #4a4a4a;
 }
 
+/* 粉筆字圖片在深色按鈕上也加同樣的細描邊（text-shadow 對圖片無效，改用 drop-shadow） */
+.btn-blue .chalk-text, .btn-green .chalk-text, .btn-red .chalk-text, .btn-gray .chalk-text, .pixel-btn:disabled .chalk-text {
+  filter: drop-shadow(1px 0 #4a4a4a) drop-shadow(-1px 0 #4a4a4a) drop-shadow(0 1px #4a4a4a) drop-shadow(0 -1px #4a4a4a);
+}
+.pixel-btn.is-pressed .chalk-text { filter: none; }
+
 /* 紙卡按鈕：測驗選項用，白底深字最好讀 */
 .btn-paper { background-color: #fff; color: #4a4a4a; }
 
@@ -189,6 +195,14 @@ summary:focus-visible {
   to { transform: translateY(0); opacity: 1; }
 }
 .pixel-dialog { animation: dialog-in 0.18s ease-out both; }
+
+/* 13. 功能切換轉場：像用板擦從左往右一格一格擦出新畫面 */
+/* 只用 clip-path + opacity（不用 transform），播完就移除，不會影響裡面 position: fixed 的底部選單與對話框 */
+@keyframes view-wipe {
+  from { clip-path: inset(-24px 100% -24px -24px); opacity: 0.3; }
+  to { clip-path: inset(-24px -24px -24px -24px); opacity: 1; }
+}
+.view-enter { animation: view-wipe 0.4s steps(8, end) backwards; }
 
 /* 不想看到動畫的使用者（系統設定「減少動態效果」）：全部關掉 */
 @media (prefers-reduced-motion: reduce) {

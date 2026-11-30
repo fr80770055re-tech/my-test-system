@@ -263,7 +263,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
 
   if (showVocabGame) {
     return (
-      <div style={styles.container}>
+      <div key="vocab" className="view-enter" style={styles.container}>
         <Suspense fallback={<GameLoading />}>
           <VocabGame user={user} userData={userData} onBack={() => setShowVocabGame(false)} />
         </Suspense>
@@ -273,7 +273,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
 
   if (showMathGame) {
     return (
-      <div style={styles.container}>
+      <div key="math" className="view-enter" style={styles.container}>
         <Suspense fallback={<GameLoading />}>
           <MathGame user={user} userData={userData} onBack={() => setShowMathGame(false)} />
         </Suspense>
@@ -337,10 +337,10 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
               item.type === 'base' ? (
                 <div style={styles.equippedTag}>正在使用</div>
               ) : (
-                <button className="pixel-btn btn-ghost" style={styles.equipBtn} onClick={() => handleEquip(item)}>脫下</button>
+                <button className="pixel-btn btn-ghost" style={styles.equipBtn} onClick={() => handleEquip(item)}><TitleText text="脫下" /></button>
               )
             ) : (
-              <button className="pixel-btn btn-green" style={styles.equipBtn} onClick={() => handleEquip(item)}>穿上</button>
+              <button className="pixel-btn btn-green" style={styles.equipBtn} onClick={() => handleEquip(item)}><TitleText text="穿上" /></button>
             )}
           </div>
         );
@@ -376,8 +376,8 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
             aria-pressed={value === opt.value}
             onClick={() => onChange(opt.value)}
           >
-            <span>{opt.label}</span>
-            {opt.note && <small style={styles.toggleNote}>{opt.note}</small>}
+            <span><TitleText text={opt.label} /></span>
+            {opt.note && <small style={styles.toggleNote}><TitleText text={opt.note} /></small>}
           </button>
         ))}
       </div>
@@ -418,22 +418,22 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
         disabled={isCoolingDown}
         onClick={handleStartClick}
       >
-        {isCoolingDown ? `⏳ 正式測驗休息中（${cooldownMinutes} 分）` : '🚀 開始測驗'}
+        {isCoolingDown ? <>⏳ <TitleText text="正式測驗休息中" />（{cooldownMinutes} 分）</> : <>🚀 <TitleText text="開始測驗" /></>}
       </button>
       {isCoolingDown && (
         <div style={styles.cooldownHint}>
           <p style={{ margin: '0 0 10px' }}>正式測驗每 {sysSettings.cooldownMinutes} 分鐘可以考一次。休息的時候，可以先玩練習或修練場！</p>
-          <button type="button" className="pixel-btn btn-paper" style={styles.practiceBtn} onClick={() => setQuizMode('practice')}>🎮 改玩練習模式</button>
+          <button type="button" className="pixel-btn btn-paper" style={styles.practiceBtn} onClick={() => setQuizMode('practice')}>🎮 <TitleText text="改玩練習模式" /></button>
         </div>
       )}
 
       {/* 兩個小遊戲是次要入口：並排的小卡，不跟「開始測驗」搶 */}
       <div style={styles.gameRow}>
         <button className="pixel-btn btn-green" style={styles.gameBtn} onClick={() => setShowVocabGame(true)}>
-          <span style={styles.gameIcon}>📖</span>識字修練場
+          <span style={styles.gameIcon}>📖</span><TitleText text="識字修練場" />
         </button>
         <button className="pixel-btn btn-yellow" style={styles.gameBtn} onClick={() => setShowMathGame(true)}>
-          <span style={styles.gameIcon}>✖️</span>九九乘法道場
+          <span style={styles.gameIcon}>✖️</span><TitleText text="九九乘法道場" />
         </button>
       </div>
     </div>
@@ -475,12 +475,12 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
       title={buyShortfall > 0 ? `試穿「${buyTarget.name}」` : `要買「${buyTarget.name}」嗎？`}
       onClose={closeBuyDialog}
       actions={buyShortfall > 0 ? (
-        <button className="pixel-btn btn-blue" style={styles.dialogBtn} onClick={closeBuyDialog}>知道了，去賺金幣！</button>
+        <button className="pixel-btn btn-blue" style={styles.dialogBtn} onClick={closeBuyDialog}><TitleText text="知道了，去賺金幣！" /></button>
       ) : (<>
         <button className="pixel-btn btn-yellow" style={styles.dialogBtn} onClick={confirmBuy} disabled={isBuying}>
-          {isBuying ? '⏳ 購買中…' : '買下並穿上'}
+          {isBuying ? <>⏳ <TitleText text="購買中…" /></> : <TitleText text="買下並穿上" />}
         </button>
-        <button className="pixel-btn btn-ghost" style={styles.dialogBtn} onClick={closeBuyDialog} disabled={isBuying} data-autofocus>再想想</button>
+        <button className="pixel-btn btn-ghost" style={styles.dialogBtn} onClick={closeBuyDialog} disabled={isBuying} data-autofocus><TitleText text="再想想" /></button>
       </>)}
     >
       <div className="pixel-box" style={styles.tryOnBox}>{renderAvatarLayers(buyTarget)}</div>
@@ -513,14 +513,14 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
   // ================= 📱 手機版：測驗／商城 底部分頁 =================
   if (isMobile) {
     return (
-      <div style={styles.containerMobile}>
-        {mobileTab === 'quiz' && header}
+      <div key="home" className="view-enter" style={styles.containerMobile}>
+        {mobileTab === 'quiz' && <div className="view-enter">{header}</div>}
         {noticeCard}
 
-        {mobileTab === 'quiz' && quizCard}
+        {mobileTab === 'quiz' && <div className="view-enter">{quizCard}</div>}
 
         {mobileTab === 'shop' && (
-          <div className="pixel-card" style={styles.shopCardMobile}>
+          <div className="pixel-card view-enter" style={styles.shopCardMobile}>
             {/* 角色和金幣黏在商城頂端：捲到哪裡都看得到換裝結果 */}
             <div style={styles.shopStrip}>
               <div key={hopKey} className={`pixel-box ${hopping ? 'avatar-hop' : ''}`} style={styles.avatarStrip} onAnimationEnd={onHopEnd}>
@@ -539,7 +539,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
                 aria-pressed={shopCategory === 'base'}
                 onClick={() => setShopCategory('base')}
               >
-                🧑‍🤝‍🧑 人物角色
+                🧑‍🤝‍🧑 <TitleText text="人物角色" />
               </button>
               <button
                 className={`pixel-btn btn-paper ${shopCategory === 'accessory' ? 'is-pressed' : ''}`}
@@ -547,7 +547,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
                 aria-pressed={shopCategory === 'accessory'}
                 onClick={() => setShopCategory('accessory')}
               >
-                🎀 飾品配件
+                🎀 <TitleText text="飾品配件" />
               </button>
             </div>
             {shopCategory === 'accessory' && accessoryHint}
@@ -562,7 +562,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
             aria-current={mobileTab === 'quiz' ? 'page' : undefined}
             onClick={() => { setMobileTab('quiz'); window.scrollTo(0, 0); }}
           >
-            <span style={styles.navIcon}>✏️</span>測驗
+            <span style={styles.navIcon}>✏️</span><TitleText text="測驗" />
           </button>
           <button
             className="nav-btn"
@@ -570,7 +570,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
             aria-current={mobileTab === 'shop' ? 'page' : undefined}
             onClick={() => { setMobileTab('shop'); window.scrollTo(0, 0); }}
           >
-            <span style={styles.navIcon}>🛍️</span>商城
+            <span style={styles.navIcon}>🛍️</span><TitleText text="商城" />
           </button>
         </nav>
 
@@ -582,7 +582,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
 
   // ================= 💻 電腦／平板版：左右兩欄 =================
   return (
-    <div style={styles.container}>
+    <div key="home" className="view-enter" style={styles.container}>
       {header}
       {noticeCard}
 
