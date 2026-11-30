@@ -3,7 +3,8 @@ import { addDoc, collection, doc, getDoc, onSnapshot, setDoc, serverTimestamp } 
 import { db } from '../firebase';
 import { REVEAL_SECONDS, TEAM_LABELS, TEAM_COLORS } from '../utils/battle';
 import BattleResults from './BattleResults';
-import { BattleAvatar, TeamBattleBar, Confetti } from './BattleVisuals';
+import { BattleAvatar, TeamBattleBar, Confetti, SoundToggle } from './BattleVisuals';
+import { playSound } from '../utils/battleSound';
 
 // 同一題只寫一次作答紀錄（重新整理後也不重複；同一台平板換帳號也分開記）
 const loggedKey = (gameId, uid, qIndex) => `battle-logged-${gameId}-${uid}-${qIndex}`;
@@ -91,6 +92,7 @@ const BattlePlayer = ({ user, battle, onLeave }) => {
 
   const sendAnswer = async (choice) => {
     if (myChoice || sending || status !== 'question') return;
+    playSound('select');
     setSending(true);
     setAnswer({ qIndex, choice, error: null });
     try {
@@ -104,6 +106,20 @@ const BattlePlayer = ({ user, battle, onLeave }) => {
     setSending(false);
   };
 
+  // 🔊 各流程音效：進場、出題、最後 5 秒滴答、時間到、答對／答錯、結算
+  const tickRemaining = tick.qIndex === qIndex ? tick.remaining : null;
+  const revealKey = reveal ? qIndex : null;
+  const gotRight = reveal ? myChoice === reveal.correct : null;
+  useEffect(() => { if (status === 'lobby') playSound('join'); }, [status, gameId]);
+  useEffect(() => { if (status === 'question') playSound(qIndex === 0 ? 'start' : 'question'); }, [status, qIndex]);
+  useEffect(() => {
+    if (status !== 'question' || myChoice || tickRemaining == null) return;
+    if (tickRemaining === 0) playSound('timeUp');
+    else if (tickRemaining <= 5) playSound('tick');
+  }, [status, myChoice, tickRemaining]);
+  useEffect(() => { if (revealKey != null) playSound(gotRight ? 'correct' : 'wrong'); }, [revealKey, gotRight]);
+  useEffect(() => { if (status === 'ended') playSound('fanfare'); }, [status]);
+
   const team = me?.team;
   const teamBanner = mode === 'team' && team && (
     <div style={{ ...styles.teamBanner, backgroundColor: TEAM_COLORS[team] }}>你是{TEAM_LABELS[team]}！</div>
@@ -113,6 +129,7 @@ const BattlePlayer = ({ user, battle, onLeave }) => {
   if (status === 'lobby') {
     return (
       <div style={styles.container}>
+        <SoundToggle />
         <div className="pixel-card" style={styles.card}>
           <h2 style={styles.title}>⚔️ 搶答對抗</h2>
           {teamBanner}
@@ -145,6 +162,7 @@ const BattlePlayer = ({ user, battle, onLeave }) => {
   if (status === 'ended') {
     return (
       <div style={styles.container}>
+        <SoundToggle />
         <div className="pixel-card" style={styles.card}>
           <h2 style={styles.title}>🏁 對抗結束！</h2>
           {(me?.rank <= 3 || (mode === 'team' && team && battle.results?.winner === team)) && <Confetti burstKey={`${gameId}-end`} amount={180} />}
@@ -164,6 +182,7 @@ const BattlePlayer = ({ user, battle, onLeave }) => {
 
   return (
     <div style={styles.container}>
+      <SoundToggle />
       <div className="pixel-card" style={styles.card}>
         <div style={styles.playHeader}>
           <span style={styles.roundLabel}>第 {qIndex + 1} / {battle.questionCount} 題</span>

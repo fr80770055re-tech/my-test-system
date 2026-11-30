@@ -12,7 +12,7 @@ export const REVEAL_SECONDS = 5; // 公布答案後幾秒自動進下一題
 export const ANSWER_GRACE_MS = 2000; // 網路延遲寬限：時間到後 2 秒內送達的答案仍算數
 export const MIN_POINTS = 500;
 export const MAX_POINTS = 1000;
-export const TIME_LIMIT_CHOICES = [10, 20, 30];
+export const TIME_LIMIT_CHOICES = [10, 20, 30, 60];
 export const QUESTION_COUNT_CHOICES = [5, 10, 15, 20];
 
 export const TEAM_LABELS = { red: '紅隊', blue: '藍隊' };

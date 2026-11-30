@@ -8,7 +8,8 @@ import {
   teamAverages, winningTeam, scoreQuestion, topWrongQuestions, filterQuestionsForBattle, avatarOf,
 } from '../utils/battle';
 import BattleResults from './BattleResults';
-import { BattleAvatar, TeamBattleBar, Confetti } from './BattleVisuals';
+import { BattleAvatar, TeamBattleBar, Confetti, SoundToggle } from './BattleVisuals';
+import { playSound } from '../utils/battleSound';
 
 const GROUP_LABELS = { zhong: '五年忠班', others: '其他使用者', all: '全部' };
 const tsToMs = (ts) => (ts && typeof ts.toMillis === 'function' ? ts.toMillis() : null);
@@ -37,6 +38,10 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
   const [playersState, setPlayersState] = useState({ gameId: null, list: [] });
   const [answersState, setAnswersState] = useState({ key: null, count: 0 });
   const [now, setNow] = useState(() => Date.now());
+  // 這台電腦「第一次看到這一題」的本機時間：倒數只用本機時鐘量經過幾秒，
+  // 不拿伺服器時間跟本機時鐘相減（教室電腦時鐘若快了 N 秒，每題就會被偷走 N 秒）
+  const [questionSeen, setQuestionSeen] = useState({ key: null, localMs: null });
+  const seenKeyRef = useRef(null);
   const deckRef = useRef(null); // { deck, stats }
   const revealingRef = useRef(-1);
   const advancingRef = useRef(-1);
@@ -65,7 +70,17 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
       const games = snap.docs
         .map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }))
         .sort((a, b) => (tsToMs(b.createdAt) || 0) - (tsToMs(a.createdAt) || 0));
-      setGame(games[0] || null);
+      const latest = games[0] || null;
+      if (latest?.status === 'question') {
+        const key = `${latest.id}_${latest.qIndex}`;
+        if (seenKeyRef.current !== key) {
+          seenKeyRef.current = key;
+          const seenAt = Date.now();
+          setQuestionSeen({ key, localMs: seenAt });
+          setNow(seenAt); // 時鐘只在出題中才走，先對齊一次，倒數第一格才不會跳出怪數字
+        }
+      }
+      setGame(latest);
     }, (e) => { console.error('讀取對抗房間失敗', e); setError('讀取對抗房間失敗，請確認 Firestore 規則已更新。'); });
   }, []);
 
@@ -231,13 +246,26 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
   }, [gameId, game, loadDeck]);
 
   // 出題中：時間到（含網路寬限）或全員作答完，就公布答案
-  const startedAtMs = tsToMs(game?.questionStartedAt);
-  const deadlineMs = startedAtMs != null && game ? startedAtMs + game.timeLimit * 1000 : null;
+  const seenMs = questionSeen.key === `${gameId}_${qIndex}` ? questionSeen.localMs : null;
+  const deadlineMs = seenMs != null && game ? seenMs + game.timeLimit * 1000 : null;
   useEffect(() => {
     if (!isHost || status !== 'question' || deadlineMs == null) return;
     const allAnswered = players.length > 0 && answerCount >= players.length;
     if (allAnswered || now >= deadlineMs + ANSWER_GRACE_MS) revealQuestion(qIndex);
   }, [isHost, status, deadlineMs, now, answerCount, players.length, qIndex, revealQuestion]);
+
+  // 🔊 投影幕音效：有人進場、出題、最後 5 秒滴答、時間到、公布答案、結算
+  const remaining = status === 'question' && deadlineMs != null ? Math.max(0, Math.ceil((deadlineMs - now) / 1000)) : null;
+  const allAnsweredNow = players.length > 0 && answerCount >= players.length;
+  useEffect(() => { if (status === 'lobby' && players.length > 0) playSound('join'); }, [status, players.length]);
+  useEffect(() => { if (status === 'question') playSound(qIndex === 0 ? 'start' : 'question'); }, [status, qIndex]);
+  useEffect(() => {
+    if (remaining == null || allAnsweredNow) return;
+    if (remaining === 0) playSound('timeUp');
+    else if (remaining <= 5) playSound('tick');
+  }, [remaining, allAnsweredNow]);
+  useEffect(() => { if (status === 'reveal') playSound('reveal'); }, [status, qIndex]);
+  useEffect(() => { if (status === 'ended') playSound('fanfare'); }, [status, gameId]);
 
   // 公布答案幾秒後自動接下一題，最後一題公布完就結算
   useEffect(() => {
@@ -360,6 +388,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
 
   const header = (
     <div style={styles.headerRow}>
+      <SoundToggle />
       <span className="pixel-tag">{game.mode === 'team' ? '🔴🔵 團體組' : '🙋 個人組'}・{game.subject}{game.unit !== 'ALL' ? `－${game.unit}` : ''}・每題 {game.timeLimit} 秒・對象：{GROUP_LABELS[game.group] || '全部'}</span>
       {status !== 'ended' && (
         <button className="pixel-btn btn-red" style={styles.smallBtn} onClick={() => {
@@ -420,7 +449,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
   if (status === 'question' || status === 'reveal') {
     const current = game.current || {};
     const reveal = status === 'reveal' ? game.reveal : null;
-    const remaining = deadlineMs != null ? Math.max(0, Math.ceil((deadlineMs - now) / 1000)) : game.timeLimit;
+    const shownRemaining = remaining ?? game.timeLimit;
     return (
       <div className="pixel-card" style={styles.card}>
         {header}
@@ -428,7 +457,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
         <div style={styles.playHead}>
           <span style={styles.qCounter}>第 {qIndex + 1} / {game.questionCount} 題</span>
           {status === 'question'
-            ? <span key={remaining <= 5 ? remaining : 'calm'} className={`pixel-badge ${remaining <= 5 ? 'battle-pulse' : ''}`} style={{ ...styles.timer, ...(remaining <= 5 ? styles.timerUrgent : null) }}>⏱ {remaining}</span>
+            ? <span key={shownRemaining <= 5 ? shownRemaining : 'calm'} className={`pixel-badge ${shownRemaining <= 5 ? 'battle-pulse' : ''}`} style={{ ...styles.timer, ...(shownRemaining <= 5 ? styles.timerUrgent : null) }}>⏱ {shownRemaining}</span>
             : <span style={styles.hint}>{REVEAL_SECONDS} 秒後自動{qIndex + 1 < game.questionCount ? '下一題' : '結算'}</span>}
         </div>
         {game.mode === 'team' && (

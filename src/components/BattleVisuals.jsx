@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { SHOP_ITEMS, DEFAULT_BASE_URL, getAccessoryLayerStyle } from '../data/shopItems';
 import { TEAM_LABELS, TEAM_COLORS, redShare } from '../utils/battle';
+import { isSoundMuted, setSoundMuted, subscribeSoundMuted, playSound } from '../utils/battleSound';
 
 // =========================================================================
 // 🌟 搶答對抗的視覺小元件：頭像、紅藍戰況條、彩帶
@@ -90,4 +91,21 @@ export const Confetti = ({ burstKey, amount = 120 }) => {
     return () => cancelAnimationFrame(frame);
   }, [burstKey, amount]);
   return <canvas ref={canvasRef} aria-hidden="true" style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', pointerEvents: 'none', zIndex: 3000 }} />;
+};
+
+// 🔊 音效開關：固定在右下角，記在這台裝置上（老師投影時可以一鍵靜音）
+export const SoundToggle = () => {
+  const muted = useSyncExternalStore(subscribeSoundMuted, isSoundMuted);
+  return (
+    <button
+      type="button"
+      className="pixel-btn btn-ghost"
+      style={{ position: 'fixed', right: '16px', bottom: '16px', zIndex: 2500, padding: '8px 12px', fontSize: '1.3rem' }}
+      onClick={() => { setSoundMuted(!muted); if (muted) playSound('select'); }}
+      aria-label={muted ? '開啟音效' : '關閉音效'}
+      title={muted ? '開啟音效' : '關閉音效'}
+    >
+      {muted ? '🔇' : '🔊'}
+    </button>
+  );
 };
