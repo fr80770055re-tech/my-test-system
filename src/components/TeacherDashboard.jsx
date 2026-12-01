@@ -7,6 +7,7 @@ import { db } from '../firebase';
 // 🌟 1. 圖片與資源匯入 
 // =========================================================================
 import BattleHost from './BattleHost';
+import HomeworkSettle from './HomeworkSettle';
 import { BATTLE_ICONS } from '../data/battleIcons';
 import { SHOP_ITEMS, DEFAULT_BASE_URL, moneyIconImg, getAccessoryLayerStyle } from '../data/shopItems';
 
@@ -250,6 +251,7 @@ const TeacherDashboard = ({ user }) => {
 
   // --- 倒數計時器狀態 ---
   const [showTimer, setShowTimer] = useState(false);
+  const [showHomework, setShowHomework] = useState(false); // 📒 作業金幣結算視窗
   const [timeLeft, setTimeLeft] = useState(0);
   const [timerActive, setTimerActive] = useState(false);
   const [customMinutes, setCustomMinutes] = useState("");
@@ -939,6 +941,7 @@ const TeacherDashboard = ({ user }) => {
             <div style={{display: 'flex', gap: '10px', alignItems: 'center'}}>
               <button className="pixel-btn btn-blue" style={{padding: '10px 20px', fontSize: '1.2rem'}} onClick={() => setShowPicker(true)}>🎲 <TitleText text="隨機抽籤" /></button>
               <button className="pixel-btn btn-blue" style={{padding: '10px 20px', fontSize: '1.2rem'}} onClick={() => setShowTimer(true)}>⏱️ <TitleText text="倒數計時" /></button>
+              <button className="pixel-btn btn-green" style={{padding: '10px 20px', fontSize: '1.2rem'}} onClick={() => setShowHomework(true)}>📒 <TitleText text="作業金幣結算" /></button>
               
               <div style={{borderLeft: '2px solid #ccc', height: '30px', margin: '0 10px'}}></div>
               <span style={{fontWeight: 'bold', color: '#4a4a4a', fontSize: '1.2rem'}}><TitleText text="全班：" /></span>
@@ -1353,6 +1356,16 @@ const TeacherDashboard = ({ user }) => {
                 />
               </div>
 
+              <div style={{...styles.inputGroup, textAlign: 'left'}}>
+                <label style={styles.label}>作業獎勵（每項作業在班級管理系統標成「完成」可得的金幣，到「班級經營 → 作業金幣結算」發放）：</label>
+                <input
+                  type="number" min="0" step="1"
+                  style={styles.input}
+                  value={sysSettings.homeworkReward ?? 5}
+                  onChange={(e) => setSysSettings({ ...sysSettings, homeworkReward: parseInt(e.target.value) || 0 })}
+                />
+              </div>
+
               <button className="pixel-btn btn-blue" style={{width: '100%', padding: '15px', fontSize: '1.2rem'}} onClick={saveSettings} disabled={isSavingSettings}>
                 {isSavingSettings ? <>⏳ <TitleText text="儲存中..." /></> : <>💾 <TitleText text="儲存設定" /></>}
               </button>
@@ -1363,6 +1376,8 @@ const TeacherDashboard = ({ user }) => {
       )}
 
       {/* --- 🌟 模態框：倒數計時器 --- */}
+      {showHomework && <HomeworkSettle students={groupFilteredStudents} onClose={() => setShowHomework(false)} />}
+
       {showTimer && (
         <div style={styles.modalOverlay}>
           <div className="pixel-card" style={styles.modalContent}>

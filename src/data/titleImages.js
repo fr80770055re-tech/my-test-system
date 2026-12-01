@@ -150,6 +150,15 @@ import t145 from '../assets/titles/btn_q10.png';
 import t146 from '../assets/titles/btn_q15.png';
 import t147 from '../assets/titles/btn_q20.png';
 import t148 from '../assets/titles/btn_back_main.png';
+import t149 from '../assets/titles/hw_settle.png';
+import t150 from '../assets/titles/hw_reward.png';
+import t151 from '../assets/titles/btn_seat_settings.png';
+import t152 from '../assets/titles/btn_connect_hw.png';
+import t153 from '../assets/titles/btn_reload.png';
+import t154 from '../assets/titles/btn_switch_account.png';
+import t155 from '../assets/titles/btn_paying.png';
+import t156 from '../assets/titles/btn_confirm_pay.png';
+import t157 from '../assets/titles/btn_ok.png';
 
 // 文字 → { src, ratio }（ratio = 寬 / 高，用來決定圖片在畫面上的寬度）
 export const TITLE_IMAGES = {
@@ -302,4 +311,13 @@ export const TITLE_IMAGES = {
   "15 題": { src: t146, ratio: 2.250 },
   "20 題": { src: t147, ratio: 2.328 },
   "回主頁": { src: t148, ratio: 2.688 },
+  "作業金幣結算": { src: t149, ratio: 5.854 },
+  "作業獎勵": { src: t150, ratio: 3.948 },
+  "座號設定": { src: t151, ratio: 3.891 },
+  "連接作業系統": { src: t152, ratio: 5.891 },
+  "重新讀取": { src: t153, ratio: 3.906 },
+  "換帳號": { src: t154, ratio: 2.953 },
+  "發放中...": { src: t155, ratio: 3.734 },
+  "確認發放": { src: t156, ratio: 3.938 },
+  "知道了": { src: t157, ratio: 2.688 },
 };

@@ -6,7 +6,7 @@ const VocabGame = lazy(() => import('./VocabGame'));
 const MathGame = lazy(() => import('./MathGame'));
 const GameLoading = () => <h2 style={{ textAlign: 'center', color: '#4a4a4a' }}>⏳ 遊戲載入中...</h2>;
 // 🌟 確保所有需要的 Firebase 功能都有引入
-import { doc, getDoc, updateDoc, setDoc, onSnapshot, query, collection, where, getDocs, deleteDoc, runTransaction, arrayUnion } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, setDoc, onSnapshot, query, collection, where, getDocs, deleteDoc, runTransaction, arrayUnion, deleteField } from 'firebase/firestore';
 import { db } from '../firebase';
 import { SHOP_ITEMS, DEFAULT_BASE_URL, moneyIconImg, getAccessoryLayerStyle } from '../data/shopItems';
 import { useIsMobile } from '../hooks/useIsMobile';
@@ -465,6 +465,32 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
     </div>
   );
 
+  // 📒 作業金幣提示：老師結算後寫進 hwNotice，學生看過按「知道了」就清掉
+  const hwItems = userData.hwNotice?.items || [];
+  const dismissHwNotice = () => {
+    updateDoc(doc(db, 'users', user.uid), { hwNotice: deleteField() })
+      .catch(err => console.error('清除作業提示失敗', err));
+  };
+  const hwNoticeCard = hwItems.length > 0 && (
+    <div className="pixel-box" role="status" style={{ ...styles.notice, ...styles.hwNotice }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={styles.hwTitle}>📒 <TitleText text="作業獎勵" /></div>
+        <ul style={styles.hwList}>
+          {hwItems.map((it, i) => (
+            <li key={i} style={styles.hwItem}>
+              <span>{it.d < 0 ? `${it.n}（改回未完成）` : it.n}</span>
+              <strong style={{ color: it.d < 0 ? '#a33' : '#4f6b3a', whiteSpace: 'nowrap' }}>{it.d > 0 ? `+${it.d}` : it.d}</strong>
+            </li>
+          ))}
+        </ul>
+        <div style={styles.hwTotal}>
+          <img src={moneyIconImg} alt="" style={styles.moneyIconSmall} /> 合計 {userData.hwNotice.total > 0 ? `+${userData.hwNotice.total}` : userData.hwNotice.total} 金幣
+        </div>
+      </div>
+      <button className="pixel-btn btn-green" style={styles.hwOk} onClick={dismissHwNotice}><TitleText text="知道了" /></button>
+    </div>
+  );
+
   const accessoryHint = (
     <p style={styles.shopHint}>🎀 一次只能戴一個飾品，穿上新的會自動換掉舊的。</p>
   );
@@ -516,6 +542,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
       <div key="home" className="view-enter" style={styles.containerMobile}>
         {mobileTab === 'quiz' && <div className="view-enter">{header}</div>}
         {noticeCard}
+        {hwNoticeCard}
 
         {mobileTab === 'quiz' && <div className="view-enter">{quizCard}</div>}
 
@@ -585,6 +612,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
     <div key="home" className="view-enter" style={styles.container}>
       {header}
       {noticeCard}
+      {hwNoticeCard}
 
       <div style={styles.mainLayout}>
         {quizCard}
@@ -653,6 +681,12 @@ const styles = {
   coinBadge: { padding: '8px 15px', fontSize: '1.2rem', display: 'flex', alignItems: 'center', gap: '8px' },
   moneyIconLarge: { height: '28px', objectFit: 'contain' },
   moneyIconSmall: { height: '18px', objectFit: 'contain', verticalAlign: 'middle' },
+  hwNotice: { backgroundColor: '#e6ecdf', alignItems: 'flex-start', flexWrap: 'wrap' },
+  hwTitle: { fontWeight: 'bold', fontSize: '1.3rem', marginBottom: '6px' },
+  hwList: { listStyle: 'none', margin: 0, padding: 0, maxHeight: '180px', overflowY: 'auto' },
+  hwItem: { display: 'flex', justifyContent: 'space-between', gap: '12px', padding: '2px 0', borderBottom: '1px dashed #b8c2ad' },
+  hwTotal: { marginTop: '6px', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '6px' },
+  hwOk: { padding: '8px 16px', fontSize: '1.1rem', alignSelf: 'center' },
   notice: { display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 12px', marginBottom: '16px', fontSize: '1.1rem', lineHeight: 1.5 },
   noticeClose: { minWidth: '44px', minHeight: '44px', padding: 0, fontSize: '1rem', flexShrink: 0 },
   dialogBtn: { width: '100%', minHeight: '52px', fontSize: '1.2rem' },

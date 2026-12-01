@@ -31,10 +31,13 @@ service cloud.firestore {
         && (request.resource.data.get('coins', 0) == 0 || isValidMigration()));
 
       // 學生只能改遊戲欄位；金幣不可為負，單次最多增加 1000
+      // 作業金幣提示 hwNotice 由老師寫入，學生只能把它清掉（看過了）
       allow update: if isTeacher() || (signedIn()
         && userId == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['coins', 'owned_items', 'equipped', 'last_quiz_time', 'stats', 'vocab', 'badges'])
+             .hasOnly(['coins', 'owned_items', 'equipped', 'last_quiz_time', 'stats', 'vocab', 'badges', 'hwNotice'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['hwNotice'])
+            || !('hwNotice' in request.resource.data))
         && request.resource.data.get('coins', 0) is number
         && request.resource.data.get('coins', 0) >= 0
         && request.resource.data.get('coins', 0) - resource.data.get('coins', 0) <= 1000);
@@ -42,6 +45,11 @@ service cloud.firestore {
       // 學生只能刪除「老師建立、email 是自己」的舊文件（搬完資料後）
       allow delete: if isTeacher()
         || (signedIn() && userId != request.auth.uid && resource.data.email == myEmail());
+    }
+
+    // 作業金幣的發放紀錄（以學生 email 為文件 id）：只有老師讀寫
+    match /hw_ledger/{id} {
+      allow read, write: if isTeacher();
     }
 
     match /questions/{id} {
