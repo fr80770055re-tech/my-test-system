@@ -8,6 +8,8 @@ import { db } from '../firebase';
 // =========================================================================
 import BattleHost from './BattleHost';
 import HomeworkSettle from './HomeworkSettle';
+import PixelAlert from './PixelAlert';
+import useHomeworkPending from '../utils/useHomeworkPending';
 import { BATTLE_ICONS } from '../data/battleIcons';
 import { SHOP_ITEMS, DEFAULT_BASE_URL, moneyIconImg, getAccessoryLayerStyle } from '../data/shopItems';
 
@@ -411,6 +413,9 @@ const TeacherDashboard = ({ user }) => {
     if (groupFilter === 'others') return students.filter(s => !isZhongClassEmail(s.email));
     return students;
   }, [students, groupFilter]);
+
+  // 📒 有可以結算的作業金幣時，按鈕上顯示像素驚嘆號
+  const homeworkPending = useHomeworkPending(groupFilteredStudents, activeTab === 'dojo');
 
   // 🌟 目前群組中登記缺席的人數（缺席名單本身是全校共用，但畫面上只顯示目前群組的部分）
   const groupAbsentCount = useMemo(
@@ -941,7 +946,13 @@ const TeacherDashboard = ({ user }) => {
             <div style={{display: 'flex', gap: '10px', alignItems: 'center'}}>
               <button className="pixel-btn btn-blue" style={{padding: '10px 20px', fontSize: '1.2rem'}} onClick={() => setShowPicker(true)}>🎲 <TitleText text="隨機抽籤" /></button>
               <button className="pixel-btn btn-blue" style={{padding: '10px 20px', fontSize: '1.2rem'}} onClick={() => setShowTimer(true)}>⏱️ <TitleText text="倒數計時" /></button>
-              <button className="pixel-btn btn-green" style={{padding: '10px 20px', fontSize: '1.2rem'}} onClick={() => setShowHomework(true)}>📒 <TitleText text="作業金幣結算" /></button>
+              <button
+                className="pixel-btn btn-green"
+                style={{padding: '10px 20px', fontSize: '1.2rem', position: 'relative'}}
+                onClick={() => setShowHomework(true)}
+                title={homeworkPending ? '有作業金幣可以結算' : undefined}
+                aria-label={homeworkPending ? '作業金幣結算（有可以結算的項目）' : undefined}
+              >📒 <TitleText text="作業金幣結算" />{homeworkPending && <PixelAlert />}</button>
               
               <div style={{borderLeft: '2px solid #ccc', height: '30px', margin: '0 10px'}}></div>
               <span style={{fontWeight: 'bold', color: '#4a4a4a', fontSize: '1.2rem'}}><TitleText text="全班：" /></span>
