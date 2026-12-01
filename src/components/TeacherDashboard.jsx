@@ -12,6 +12,7 @@ import PixelAlert from './PixelAlert';
 import useHomeworkPending from '../utils/useHomeworkPending';
 import { BATTLE_ICONS } from '../data/battleIcons';
 import { SHOP_ITEMS, DEFAULT_BASE_URL, moneyIconImg, getAccessoryLayerStyle } from '../data/shopItems';
+import PixelIcon from './PixelIcon';
 
 // =========================================================================
 // 🌟 2. 音效合成器
@@ -112,7 +113,7 @@ const StudentCard = ({
       {/* 🌟 刪除模式的紅色大叉叉徽章 */}
       {isDeleteMode && (
         <div style={{ position: 'absolute', top: '-10px', right: '-10px', width: '30px', height: '30px', backgroundColor: '#e74c3c', color: 'white', borderRadius: '50%', display: 'flex', justifyContent: 'center', alignItems: 'center', fontWeight: 'bold', fontSize: '1.2rem', zIndex: 10, boxShadow: '0 2px 5px rgba(0,0,0,0.3)' }}>
-          ✖
+          <PixelIcon e="✖" />
         </div>
       )}
 
@@ -129,7 +130,7 @@ const StudentCard = ({
             fontSize: '0.9rem', cursor: 'pointer', zIndex: 10, boxShadow: '0 2px 5px rgba(0,0,0,0.3)'
           }}
         >
-          {isAbsent ? '🚫' : '🙋'}
+          <PixelIcon e={isAbsent ? '🚫' : '🙋'} />
         </button>
       )}
 
@@ -861,16 +862,16 @@ const TeacherDashboard = ({ user }) => {
         .dojo-deduct { color: #e74c3c; }
       `}</style>
 
-      <h2 style={styles.pageTitle}>👩‍🏫 <TitleText text="教師控制台" /></h2>
+      <h2 style={styles.pageTitle}><PixelIcon e="👩‍🏫" /> <TitleText text="教師控制台" /></h2>
 
       {/* 導覽列 */}
       <div style={styles.tabContainer}>
-        <button className={`pixel-btn ${activeTab==='dojo' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='dojo'?'#4a4a4a':''}} onClick={()=>setActiveTab('dojo')}>🌟 <TitleText text="班級經營" /></button>
-        <button className={`pixel-btn ${activeTab==='import' ? 'btn-blue' : 'btn-gray'}`} style={styles.tabBtn} onClick={()=>setActiveTab('import')}>📂 <TitleText text="CSV 匯入" /></button>
-        <button className={`pixel-btn ${activeTab==='add' ? 'btn-blue' : 'btn-gray'}`} style={styles.tabBtn} onClick={()=>setActiveTab('add')}>➕ <TitleText text="單題圖文新增" /></button>
-        <button className={`pixel-btn ${activeTab==='list' ? 'btn-blue' : 'btn-gray'}`} style={styles.tabBtn} onClick={()=>setActiveTab('list')}>📚 <TitleText text="題庫總覽" /></button>
-        <button className={`pixel-btn ${activeTab==='analytics' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='analytics'?'#4a4a4a':''}} onClick={()=>setActiveTab('analytics')}>📊 <TitleText text="數據分析" /></button>
-        <button className={`pixel-btn ${activeTab==='settings' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='settings'?'#4a4a4a':''}} onClick={()=>setActiveTab('settings')}>⚙️ <TitleText text="系統設定" /></button>
+        <button className={`pixel-btn ${activeTab==='dojo' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='dojo'?'#4a4a4a':''}} onClick={()=>setActiveTab('dojo')}><PixelIcon e="🌟" /> <TitleText text="班級經營" /></button>
+        <button className={`pixel-btn ${activeTab==='import' ? 'btn-blue' : 'btn-gray'}`} style={styles.tabBtn} onClick={()=>setActiveTab('import')}><PixelIcon e="📂" /> <TitleText text="CSV 匯入" /></button>
+        <button className={`pixel-btn ${activeTab==='add' ? 'btn-blue' : 'btn-gray'}`} style={styles.tabBtn} onClick={()=>setActiveTab('add')}><PixelIcon e="➕" /> <TitleText text="單題圖文新增" /></button>
+        <button className={`pixel-btn ${activeTab==='list' ? 'btn-blue' : 'btn-gray'}`} style={styles.tabBtn} onClick={()=>setActiveTab('list')}><PixelIcon e="📚" /> <TitleText text="題庫總覽" /></button>
+        <button className={`pixel-btn ${activeTab==='analytics' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='analytics'?'#4a4a4a':''}} onClick={()=>setActiveTab('analytics')}><PixelIcon e="📊" /> <TitleText text="數據分析" /></button>
+        <button className={`pixel-btn ${activeTab==='settings' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='settings'?'#4a4a4a':''}} onClick={()=>setActiveTab('settings')}><PixelIcon e="⚙️" /> <TitleText text="系統設定" /></button>
         <button className={`pixel-btn ${activeTab==='battle' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='battle'?'#4a4a4a':''}} onClick={()=>setActiveTab('battle')}><img src={BATTLE_ICONS.battle} alt="" style={{ width: '1.2em', height: '1.2em', verticalAlign: '-0.2em' }} /> <TitleText text="搶答對抗" /></button>
       </div>
 
@@ -885,7 +886,7 @@ const TeacherDashboard = ({ user }) => {
 
           {/* 🌟 群組切換：五年忠班（Email 前綴 typs111）／其他使用者／全部，下方列表、座位表、抽籤、全班加扣分都只作用在這個群組 */}
           <div style={{display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '15px', flexWrap: 'wrap'}}>
-            <span style={{fontWeight: 'bold', color: '#4a4a4a', fontSize: '1.2rem'}}>👥 <TitleText text="目前群組：" /></span>
+            <span style={{fontWeight: 'bold', color: '#4a4a4a', fontSize: '1.2rem'}}><PixelIcon e="👥" /> <TitleText text="目前群組：" /></span>
             <button className={`pixel-btn ${groupFilter === 'zhong' ? 'btn-yellow' : 'btn-gray'}`} style={{color: '#4a4a4a', padding: '8px 15px'}} onClick={() => setGroupFilter('zhong')}>
               <TitleText text="五年忠班" />（{students.filter(s => isZhongClassEmail(s.email)).length}）
             </button>
@@ -899,8 +900,8 @@ const TeacherDashboard = ({ user }) => {
 
           <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', borderBottom: '2px dashed #ccc', paddingBottom: '15px', flexWrap: 'wrap', gap: '10px'}}>
             <div style={{display: 'flex', gap: '10px', alignItems: 'center'}}>
-              <button className={`pixel-btn ${dojoMode === 'list' ? 'btn-yellow' : 'btn-gray'}`} style={{color: '#4a4a4a', padding: '10px'}} onClick={() => setDojoMode('list')}>📋 <TitleText text="一般列表" /></button>
-              <button className={`pixel-btn ${dojoMode === 'seat' ? 'btn-yellow' : 'btn-gray'}`} style={{color: '#4a4a4a', padding: '10px'}} onClick={() => setDojoMode('seat')}>🪑 <TitleText text="自訂座位表" /></button>
+              <button className={`pixel-btn ${dojoMode === 'list' ? 'btn-yellow' : 'btn-gray'}`} style={{color: '#4a4a4a', padding: '10px'}} onClick={() => setDojoMode('list')}><PixelIcon e="📋" /> <TitleText text="一般列表" /></button>
+              <button className={`pixel-btn ${dojoMode === 'seat' ? 'btn-yellow' : 'btn-gray'}`} style={{color: '#4a4a4a', padding: '10px'}} onClick={() => setDojoMode('seat')}><PixelIcon e="🪑" /> <TitleText text="自訂座位表" /></button>
               
               {/* 🌟 這是您要的左上方「刪除模式」開關按鈕 */}
               <button 
@@ -908,7 +909,7 @@ const TeacherDashboard = ({ user }) => {
                 style={{color: isDeleteMode ? 'white' : '#4a4a4a', padding: '10px'}} 
                 onClick={() => setIsDeleteMode(!isDeleteMode)}
               >
-                {isDeleteMode ? <TitleText text="退出刪除模式" /> : <>🗑️ <TitleText text="刪除學生" /></>}
+                {isDeleteMode ? <TitleText text="退出刪除模式" /> : <><PixelIcon e="🗑️" /> <TitleText text="刪除學生" /></>}
               </button>
 
               {/* 🌟 缺席名單重設按鈕：只重設目前群組，新的一堂課開始時一鍵讓學生恢復到班狀態（缺席名單本身也會在每天 00:00 自動歸零） */}
@@ -919,7 +920,7 @@ const TeacherDashboard = ({ user }) => {
                   onClick={handleClearAbsent}
                   title="清除目前群組的缺席登記，讓學生恢復到班狀態"
                 >
-                  🔄 <TitleText text="重設出席" />（{groupAbsentCount} 人缺席）
+                  <PixelIcon e="🔄" /> <TitleText text="重設出席" />（{groupAbsentCount} 人缺席）
                 </button>
               )}
 
@@ -939,20 +940,20 @@ const TeacherDashboard = ({ user }) => {
                   onChange={(e) => setNewStudentEmail(e.target.value)}
                   style={{padding: '8px', border: '3px solid #4a4a4a', width: '150px'}}
                 />
-                <button type="submit" className="pixel-btn btn-blue" style={{padding: '8px'}}>➕ <TitleText text="綁定新增" /></button>
+                <button type="submit" className="pixel-btn btn-blue" style={{padding: '8px'}}><PixelIcon e="➕" /> <TitleText text="綁定新增" /></button>
               </form>
             </div>
             
             <div style={{display: 'flex', gap: '10px', alignItems: 'center'}}>
-              <button className="pixel-btn btn-blue" style={{padding: '10px 20px', fontSize: '1.2rem'}} onClick={() => setShowPicker(true)}>🎲 <TitleText text="隨機抽籤" /></button>
-              <button className="pixel-btn btn-blue" style={{padding: '10px 20px', fontSize: '1.2rem'}} onClick={() => setShowTimer(true)}>⏱️ <TitleText text="倒數計時" /></button>
+              <button className="pixel-btn btn-blue" style={{padding: '10px 20px', fontSize: '1.2rem'}} onClick={() => setShowPicker(true)}><PixelIcon e="🎲" /> <TitleText text="隨機抽籤" /></button>
+              <button className="pixel-btn btn-blue" style={{padding: '10px 20px', fontSize: '1.2rem'}} onClick={() => setShowTimer(true)}><PixelIcon e="⏱️" /> <TitleText text="倒數計時" /></button>
               <button
                 className="pixel-btn btn-green"
                 style={{padding: '10px 20px', fontSize: '1.2rem', position: 'relative'}}
                 onClick={() => setShowHomework(true)}
                 title={homeworkPending ? '有作業金幣可以結算' : undefined}
                 aria-label={homeworkPending ? '作業金幣結算（有可以結算的項目）' : undefined}
-              >📒 <TitleText text="作業金幣結算" />{homeworkPending && <PixelAlert />}</button>
+              ><PixelIcon e="📒" /> <TitleText text="作業金幣結算" />{homeworkPending && <PixelAlert />}</button>
               
               <div style={{borderLeft: '2px solid #ccc', height: '30px', margin: '0 10px'}}></div>
               <span style={{fontWeight: 'bold', color: '#4a4a4a', fontSize: '1.2rem'}}><TitleText text="全班：" /></span>
@@ -966,7 +967,7 @@ const TeacherDashboard = ({ user }) => {
             </div>
           </div>
 
-          <p style={{color: '#7f8c8d', marginBottom: '15px'}}>💡 提示：輸入帳號時不需打 @，系統會自動幫您補齊教育局網域！在學生姓名上「連點兩下」可以修改名稱。</p>
+          <p style={{color: '#7f8c8d', marginBottom: '15px'}}><PixelIcon e="💡" /> 提示：輸入帳號時不需打 @，系統會自動幫您補齊教育局網域！在學生姓名上「連點兩下」可以修改名稱。</p>
 
           {dojoMode === 'list' ? (
             <div style={styles.dojoGrid}>
@@ -976,7 +977,7 @@ const TeacherDashboard = ({ user }) => {
             <div>
               {/* 座位表工具列 */}
               <div style={{display: 'flex', gap: '15px', marginBottom: '15px', alignItems: 'center', flexWrap: 'wrap', backgroundColor: '#e8e8e8', padding: '15px', borderRadius: '10px', border: '3px solid #b2bec3'}}>
-                <span style={{fontWeight: 'bold', color: '#4a4a4a', fontSize: '1.2rem'}}>⚙️ <TitleText text="座位表設定：" /></span>
+                <span style={{fontWeight: 'bold', color: '#4a4a4a', fontSize: '1.2rem'}}><PixelIcon e="⚙️" /> <TitleText text="座位表設定：" /></span>
                 
                 <div style={{display: 'flex', alignItems: 'center', gap: '5px'}}>
                   <label style={{fontWeight: 'bold'}}>直欄數：</label>
@@ -988,12 +989,12 @@ const TeacherDashboard = ({ user }) => {
                   <input type="number" min="1" max="15" value={gridRows} onChange={e => setGridRows(parseInt(e.target.value) || 1)} style={{width: '60px', padding: '5px', border: '3px solid #4a4a4a', borderRadius: '5px', fontSize: '1.1rem'}}/>
                 </div>
                 
-                <button className="pixel-btn btn-blue" style={{padding: '8px 15px', fontSize: '1.1rem'}} onClick={handleRandomSeating}>🎲 <TitleText text="隨機入座 (針對未入座者)" /></button>
-                <button className="pixel-btn btn-red" style={{padding: '8px 15px', fontSize: '1.1rem'}} onClick={handleClearSeats}>🧹 <TitleText text="清空全部座位" /></button>
+                <button className="pixel-btn btn-blue" style={{padding: '8px 15px', fontSize: '1.1rem'}} onClick={handleRandomSeating}><PixelIcon e="🎲" /> <TitleText text="隨機入座 (針對未入座者)" /></button>
+                <button className="pixel-btn btn-red" style={{padding: '8px 15px', fontSize: '1.1rem'}} onClick={handleClearSeats}><PixelIcon e="🧹" /> <TitleText text="清空全部座位" /></button>
               </div>
 
               <div style={{marginBottom: '20px', padding: '15px', backgroundColor: '#e8e8e8', borderRadius: '10px', minHeight: '130px', display: 'flex', gap: '10px', flexWrap: 'wrap', border: '3px dashed #b2bec3'}} onDrop={(e) => handleDrop(e, -1)} onDragOver={allowDrop}>
-                <div style={{width: '100%', fontWeight: 'bold', color: '#4a4a4a'}}>🚶 未編排座位的學生：</div>
+                <div style={{width: '100%', fontWeight: 'bold', color: '#4a4a4a'}}><PixelIcon e="🚶" /> 未編排座位的學生：</div>
                 {groupFilteredStudents.filter(s => s.seatIndex === undefined || s.seatIndex === -1 || s.seatIndex >= gridCols * gridRows).map(st => (
                   <div key={st.id} style={{transform: 'scale(0.9)', transformOrigin: 'top left'}}>
                     <StudentCard {...cardProps(st)} isDraggable={true} hideButtons={true} />
@@ -1024,16 +1025,16 @@ const TeacherDashboard = ({ user }) => {
       {/* --- CSV 匯入 --- */}
       {activeTab === 'import' && (
         <div className="pixel-card view-enter" style={styles.card}>
-          <h3 style={styles.sectionTitle}>📂 <TitleText text="匯入題庫 CSV" /></h3>
+          <h3 style={styles.sectionTitle}><PixelIcon e="📂" /> <TitleText text="匯入題庫 CSV" /></h3>
 
           {/* 🌟 CSV 格式說明 + 範例檔下載，避免老師猜欄位格式 */}
           <div style={{padding: '15px', backgroundColor: '#e8f4f8', border: '3px dashed #6e85b7', borderRadius: '10px', marginBottom: '20px', textAlign: 'left'}}>
-            <p style={{fontWeight: 'bold', color: '#2c3e50', marginBottom: '8px'}}>📋 CSV 欄位格式說明：</p>
+            <p style={{fontWeight: 'bold', color: '#2c3e50', marginBottom: '8px'}}><PixelIcon e="📋" /> CSV 欄位格式說明：</p>
             <p style={{margin: '4px 0'}}>必須包含以下欄位標題（第一列）：<strong>題目、正確答案、選項一、選項二、選項三、選項四</strong>，「詳解」欄位選填。</p>
             <p style={{margin: '4px 0'}}>「正確答案」欄位可填 <strong>1/2/3/4</strong>（對應選項一~四）或直接填 <strong>A/B/C/D</strong>。</p>
             <p style={{margin: '4px 0'}}>檔案請存成 <strong>CSV（逗號分隔）UTF-8</strong> 格式，不確定的話直接下載範例檔照著填最保險！</p>
             <button type="button" className="pixel-btn btn-yellow" style={{padding: '8px 15px', marginTop: '10px', color: '#4a4a4a'}} onClick={handleDownloadSampleCSV}>
-              📥 <TitleText text="下載範例 CSV" />
+              <PixelIcon e="📥" /> <TitleText text="下載範例 CSV" />
             </button>
           </div>
 
@@ -1057,11 +1058,11 @@ const TeacherDashboard = ({ user }) => {
                 <option key={u} value={u} />
               ))}
             </datalist>
-            <p style={{color: '#7f8c8d', fontSize: '0.95rem', marginTop: '5px'}}>💡 這批 CSV 匯入的所有題目都會被標記為這個單元，方便日後在題庫總覽篩選、測驗時選取。</p>
+            <p style={{color: '#7f8c8d', fontSize: '0.95rem', marginTop: '5px'}}><PixelIcon e="💡" /> 這批 CSV 匯入的所有題目都會被標記為這個單元，方便日後在題庫總覽篩選、測驗時選取。</p>
           </div>
           <div style={{padding: '30px', border: '4px dashed #4a4a4a', backgroundColor: '#fff', textAlign: 'center'}}>
             <input type="file" accept=".csv" onChange={handleCSVUpload} disabled={isSubmitting} style={{fontSize: '1.2rem'}} />
-            {isSubmitting && <p style={{color: '#c0392b', fontWeight: 'bold'}}>⏳ 匯入中...</p>}
+            {isSubmitting && <p style={{color: '#c0392b', fontWeight: 'bold'}}><PixelIcon e="⏳" /> 匯入中...</p>}
           </div>
         </div>
       )}
@@ -1069,7 +1070,7 @@ const TeacherDashboard = ({ user }) => {
       {/* --- 單題圖文新增 --- */}
       {activeTab === 'add' && (
         <form className="pixel-card view-enter" style={styles.card} onSubmit={handleManualSubmit}>
-           <h3 style={styles.sectionTitle}>➕ <TitleText text="新增圖文題目" /></h3>
+           <h3 style={styles.sectionTitle}><PixelIcon e="➕" /> <TitleText text="新增圖文題目" /></h3>
            <div style={{...styles.inputGroup, textAlign: 'left'}}>
              <label style={styles.label}>選擇科目：</label>
              <select style={styles.input} value={subject} onChange={(e) => setSubject(e.target.value)}>
@@ -1100,7 +1101,7 @@ const TeacherDashboard = ({ user }) => {
            <div style={styles.inputGroup}>
             <label style={styles.label}>題目圖片 (選填，點擊框內 Ctrl+V 或 Mac ⌘+V 貼上)：</label>
             <div style={{...styles.pasteArea, borderColor: imageBase64 ? '#8ca279' : '#6e85b7'}} onPaste={handlePaste} tabIndex={0}>
-              {imageBase64 ? <img src={imageBase64} alt="預覽" style={styles.previewImage} /> : <p>👉 點擊此處，按下貼上快捷鍵</p>}
+              {imageBase64 ? <img src={imageBase64} alt="預覽" style={styles.previewImage} /> : <p><PixelIcon e="👉" /> 點擊此處，按下貼上快捷鍵</p>}
             </div>
           </div>
 
@@ -1130,14 +1131,14 @@ const TeacherDashboard = ({ user }) => {
             <textarea style={{...styles.input, height: '80px'}} value={explanation} onChange={(e) => setExplanation(e.target.value)} placeholder="例如：面積公式是底×高÷2，請注意有沒有除以2喔！" />
           </div>
 
-          <button type="submit" className="pixel-btn btn-blue" style={{width: '100%', padding: '15px', fontSize: '1.2rem'}} disabled={isSubmitting}>✅ <TitleText text="儲存題目" /></button>
+          <button type="submit" className="pixel-btn btn-blue" style={{width: '100%', padding: '15px', fontSize: '1.2rem'}} disabled={isSubmitting}><PixelIcon e="✅" /> <TitleText text="儲存題目" /></button>
         </form>
       )}
 
       {/* --- 題庫總覽 --- */}
       {activeTab === 'list' && (
         <div className="pixel-card view-enter" style={styles.card}>
-          <h3 style={styles.sectionTitle}>📚 <TitleText text="已建立的題庫" /> ({filteredQuestions.length} / {questionsList.length} 題)</h3>
+          <h3 style={styles.sectionTitle}><PixelIcon e="📚" /> <TitleText text="已建立的題庫" /> ({filteredQuestions.length} / {questionsList.length} 題)</h3>
 
           {/* 🌟 科目／單元篩選器，方便從大量題庫中快速找到特定課別 */}
           <div style={{display: 'flex', gap: '15px', flexWrap: 'wrap', marginBottom: '20px', padding: '15px', backgroundColor: '#e8e8e8', borderRadius: '10px', border: '3px solid #b2bec3'}}>
@@ -1191,7 +1192,7 @@ const TeacherDashboard = ({ user }) => {
           {/* 🌟 科目／單元篩選器，套用到下方場次紀錄與錯題排行榜 */}
           <div className="pixel-card" style={{...styles.card, padding: '15px'}}>
             <div style={{display: 'flex', gap: '15px', flexWrap: 'wrap', alignItems: 'center'}}>
-              <span style={{fontWeight: 'bold', color: '#4a4a4a'}}>🔍 篩選：</span>
+              <span style={{fontWeight: 'bold', color: '#4a4a4a'}}><PixelIcon e="🔍" /> 篩選：</span>
               <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
                 <label style={{fontWeight: 'bold', color: '#4a4a4a'}}>科目：</label>
                 <select
@@ -1216,7 +1217,7 @@ const TeacherDashboard = ({ user }) => {
           </div>
 
           <div className="pixel-card" style={styles.card}>
-            <h3 style={styles.sectionTitle}>📅 <TitleText text="測驗場次紀錄（初測 vs 最終分數）" /></h3>
+            <h3 style={styles.sectionTitle}><PixelIcon e="📅" /> <TitleText text="測驗場次紀錄（初測 vs 最終分數）" /></h3>
             <p style={{fontSize:'1.1rem', color:'#7f8c8d'}}>每一列代表一次完整的測驗（含最多兩次作答機會），可看出學生經過複習後的進步幅度。</p>
             <div style={{overflowX: 'auto'}}>
               <table style={{width: '100%', borderCollapse: 'collapse', marginTop: '10px', fontSize:'1.1rem', backgroundColor:'#fff', border:'4px solid #4a4a4a'}}>
@@ -1256,7 +1257,7 @@ const TeacherDashboard = ({ user }) => {
           </div>
 
           <div className="pixel-card" style={styles.card}>
-            <h3 style={styles.sectionTitle}>🧑‍🎓 <TitleText text="各生測驗情形" /></h3>
+            <h3 style={styles.sectionTitle}><PixelIcon e="🧑‍🎓" /> <TitleText text="各生測驗情形" /></h3>
             <p style={{fontSize:'1.1rem', color:'#7f8c8d'}}>掌握每位學生的總作答量與整體答對率。</p>
             <table style={{width: '100%', borderCollapse: 'collapse', marginTop: '10px', fontSize:'1.2rem', backgroundColor:'#fff', border:'4px solid #4a4a4a'}}>
               <thead>
@@ -1288,7 +1289,7 @@ const TeacherDashboard = ({ user }) => {
           </div>
 
           <div className="pixel-card" style={styles.card}>
-            <h3 style={styles.sectionTitle}>📊 <TitleText text="單題錯題排行榜 (首答錯誤率)" /></h3>
+            <h3 style={styles.sectionTitle}><PixelIcon e="📊" /> <TitleText text="單題錯題排行榜 (首答錯誤率)" /></h3>
             <p style={{fontSize:'1.1rem', color:'#7f8c8d'}}>此數據追蹤學生「第一次作答」的錯誤率，幫助找出需要重點補強的概念。</p>
             
             <table style={{width: '100%', borderCollapse: 'collapse', marginTop: '10px', fontSize:'1.2rem', backgroundColor:'#fff', border:'4px solid #4a4a4a'}}>
@@ -1330,10 +1331,10 @@ const TeacherDashboard = ({ user }) => {
       {/* --- 🌟 系統設定 --- */}
       {activeTab === 'settings' && (
         <div className="pixel-card view-enter" style={styles.card}>
-          <h3 style={styles.sectionTitle}>⚙️ <TitleText text="系統設定" /></h3>
+          <h3 style={styles.sectionTitle}><PixelIcon e="⚙️" /> <TitleText text="系統設定" /></h3>
 
           {isLoadingSettings ? (
-            <p style={{textAlign: 'center', padding: '20px'}}>⏳ 讀取設定中...</p>
+            <p style={{textAlign: 'center', padding: '20px'}}><PixelIcon e="⏳" /> 讀取設定中...</p>
           ) : (
             <>
               <div style={{...styles.inputGroup, textAlign: 'left'}}>
@@ -1378,9 +1379,9 @@ const TeacherDashboard = ({ user }) => {
               </div>
 
               <button className="pixel-btn btn-blue" style={{width: '100%', padding: '15px', fontSize: '1.2rem'}} onClick={saveSettings} disabled={isSavingSettings}>
-                {isSavingSettings ? <>⏳ <TitleText text="儲存中..." /></> : <>💾 <TitleText text="儲存設定" /></>}
+                {isSavingSettings ? <><PixelIcon e="⏳" /> <TitleText text="儲存中..." /></> : <><PixelIcon e="💾" /> <TitleText text="儲存設定" /></>}
               </button>
-              {settingsSaved && <p style={{color: '#8ca279', fontWeight: 'bold', marginTop: '10px'}}>✅ 設定已儲存！</p>}
+              {settingsSaved && <p style={{color: '#8ca279', fontWeight: 'bold', marginTop: '10px'}}><PixelIcon e="✅" /> 設定已儲存！</p>}
             </>
           )}
         </div>
@@ -1392,7 +1393,7 @@ const TeacherDashboard = ({ user }) => {
       {showTimer && (
         <div style={styles.modalOverlay}>
           <div className="pixel-card" style={styles.modalContent}>
-            <h3 style={styles.sectionTitle}>⏱️ <TitleText text="倒數計時" /></h3>
+            <h3 style={styles.sectionTitle}><PixelIcon e="⏱️" /> <TitleText text="倒數計時" /></h3>
             
             <div style={{fontSize: '5rem', fontWeight: 'bold', color: timeLeft === 0 ? '#e74c3c' : '#4a4a4a', textAlign: 'center', margin: '20px 0'}}>
               {formatTime(timeLeft)}
@@ -1440,7 +1441,7 @@ const TeacherDashboard = ({ user }) => {
       {showPicker && (
         <div style={styles.modalOverlay}>
           <div className="pixel-card" style={{...styles.modalContent, textAlign: 'center'}}>
-            <h3 style={styles.sectionTitle}>🎲 <TitleText text="命運抽籤" /></h3>
+            <h3 style={styles.sectionTitle}><PixelIcon e="🎲" /> <TitleText text="命運抽籤" /></h3>
             
             <div style={{margin: '30px auto', width: '200px', height: '200px', backgroundColor: '#e8e8e8', borderRadius: '20px', border: '5px solid #6e85b7', position: 'relative', overflow: 'hidden'}}>
               {displayStudent ? (
@@ -1454,7 +1455,7 @@ const TeacherDashboard = ({ user }) => {
                   })()}
                 </>
               ) : (
-                <div style={{display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center', fontSize: '4rem'}}>❓</div>
+                <div style={{display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center', fontSize: '4rem'}}><PixelIcon e="❓" /></div>
               )}
             </div>
             
@@ -1469,7 +1470,7 @@ const TeacherDashboard = ({ user }) => {
               
               {pickedStudent && !isPicking && (
                 <button className="pixel-btn btn-blue" style={{fontSize: '1.5rem', padding: '10px 30px'}} onClick={() => handleUpdateCoins(pickedStudent.id, 5)}>
-                  給 {pickedStudent.name} +5 💰
+                  給 {pickedStudent.name} +5 <PixelIcon e="💰" />
                 </button>
               )}
               

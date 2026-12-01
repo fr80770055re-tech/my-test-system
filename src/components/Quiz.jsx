@@ -5,6 +5,8 @@ import { db } from '../firebase';
 import moneyIconImg from '../assets/money.png';
 import PixelDialog from './PixelDialog';
 import { shuffleQuestion } from '../utils/shuffleQuestion';
+import PixelIcon from './PixelIcon';
+import { iconize } from '../utils/iconize';
 
 
 const Quiz = ({ user, config, onBack }) => {
@@ -228,27 +230,27 @@ const Quiz = ({ user, config, onBack }) => {
     <div style={styles.container}>
       {gameState === 'menu' && (
         <div className="pixel-card" style={styles.card}>
-          <h2 style={styles.title}>📝 <TitleText text={`${subject}測驗`} />{unit !== 'ALL' && ` - ${unit}`}</h2>
+          <h2 style={styles.title}><PixelIcon e="📝" /> <TitleText text={`${subject}測驗`} />{unit !== 'ALL' && ` - ${unit}`}</h2>
           <p style={styles.lead}>準備好了嗎？</p>
           <ul style={styles.ruleList}>
-            <li>🎯 每題選好答案，再按「確定」</li>
-            <li>💪 答錯的題目，看完提示可以再挑戰一次</li>
-            <li>💰 答對越多，金幣越多！</li>
+            <li><PixelIcon e="🎯" /> 每題選好答案，再按「確定」</li>
+            <li><PixelIcon e="💪" /> 答錯的題目，看完提示可以再挑戰一次</li>
+            <li><PixelIcon e="💰" /> 答對越多，金幣越多！</li>
           </ul>
-          {menuError && <div className="pixel-box" role="alert" style={styles.inlineNotice}>{menuError}</div>}
+          {menuError && <div className="pixel-box" role="alert" style={styles.inlineNotice}>{iconize(menuError)}</div>}
           <button className="pixel-btn btn-blue" style={styles.actionBtn} onClick={startGame} disabled={isSubmitting}>
-            {isSubmitting ? <>⏳ <TitleText text="載入考卷中..." /></> : <>⚔️ <TitleText text="出發！" />{reward > 0 ? `（最多 ${reward} 金幣）` : ''}</>}
+            {isSubmitting ? <><PixelIcon e="⏳" /> <TitleText text="載入考卷中..." /></> : <><PixelIcon e="⚔️" /> <TitleText text="出發！" />{reward > 0 ? `（最多 ${reward} 金幣）` : ''}</>}
           </button>
-          <button className="pixel-btn btn-ghost" style={{...styles.actionBtn, ...styles.secondaryBtn}} onClick={() => onBack()}>⬅ <TitleText text="返回主頁" /></button>
+          <button className="pixel-btn btn-ghost" style={{...styles.actionBtn, ...styles.secondaryBtn}} onClick={() => onBack()}><PixelIcon e="⬅" /> <TitleText text="返回主頁" /></button>
         </div>
       )}
 
       {gameState === 'playing' && currentQ && (
         <div className="pixel-card" style={styles.card}>
           <div style={styles.playHeader}>
-            <span style={styles.roundLabel}>{isFirstRound ? '🎯 第一次作答' : '💪 錯題重測'}</span>
+            <span style={styles.roundLabel}>{iconize(isFirstRound ? '🎯 第一次作答' : '💪 錯題重測')}</span>
             <button className="pixel-btn btn-ghost" style={styles.leaveBtn} onClick={() => setShowLeaveConfirm(true)} disabled={!!feedback}>
-              ✕ <TitleText text="離開" />
+              <PixelIcon e="✕" /> <TitleText text="離開" />
             </button>
           </div>
 
@@ -272,7 +274,7 @@ const Quiz = ({ user, config, onBack }) => {
             {/* 🌟 重測時把老師提示放在題目下方，不用自己記住上一頁的提示 */}
             {!isFirstRound && (
               <div style={styles.explanationBox}>
-                💡 <strong>提示：</strong>{currentQ.explanation || '再仔細看一次題目，想想上課教過的內容喔！'}
+                <PixelIcon e="💡" /> <strong>提示：</strong>{currentQ.explanation || '再仔細看一次題目，想想上課教過的內容喔！'}
               </div>
             )}
 
@@ -296,7 +298,7 @@ const Quiz = ({ user, config, onBack }) => {
                   <span style={{ flex: 1 }}>{currentQ.options[opt]}</span>
                   {/* 印章蓋在孩子選的那顆上，手指在哪裡回饋就在哪裡 */}
                   {feedback && selectedOpt === opt && (
-                    <span className="answer-stamp" style={styles.optStamp} aria-hidden="true">{feedback === 'correct' ? '⭕' : '❌'}</span>
+                    <span className="answer-stamp" style={styles.optStamp} aria-hidden="true"><PixelIcon e={feedback === 'correct' ? '⭕' : '❌'} /></span>
                   )}
                 </button>
               )
@@ -311,7 +313,7 @@ const Quiz = ({ user, config, onBack }) => {
                 className="answer-stamp"
                 style={{ ...styles.resultBar, ...(feedback === 'correct' ? styles.resultCorrect : styles.resultWrong) }}
               >
-                {feedback === 'correct' ? '⭕ 答對了！' : (isFirstRound ? '❌ 答錯了，等一下還有機會' : '❌ 可惜，看看結算頁的答案')}
+                {iconize(feedback === 'correct' ? '⭕ 答對了！' : (isFirstRound ? '❌ 答錯了，等一下還有機會' : '❌ 可惜，看看結算頁的答案'))}
               </div>
             ) : (
               <button
@@ -320,7 +322,7 @@ const Quiz = ({ user, config, onBack }) => {
                 disabled={!selectedOpt}
                 onClick={confirmAnswer}
               >
-                {selectedOpt ? <>✔ <TitleText text="確定選" /> {selectedOpt}</> : <TitleText text="先點一個答案" />}
+                {selectedOpt ? <><PixelIcon e="✔" /> <TitleText text="確定選" /> {selectedOpt}</> : <TitleText text="先點一個答案" />}
               </button>
             )}
           </div>
@@ -330,9 +332,9 @@ const Quiz = ({ user, config, onBack }) => {
       {gameState === 'reviewMistakes' && (
         <div className="pixel-card" style={styles.card}>
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '8px' }}>
-            <button className="pixel-btn btn-ghost" style={styles.leaveBtn} onClick={() => setShowLeaveConfirm(true)}>✕ <TitleText text="離開" /></button>
+            <button className="pixel-btn btn-ghost" style={styles.leaveBtn} onClick={() => setShowLeaveConfirm(true)}><PixelIcon e="✕" /> <TitleText text="離開" /></button>
           </div>
-          <h2 style={styles.title}>🧐 <TitleText text="再想一想！" /></h2>
+          <h2 style={styles.title}><PixelIcon e="🧐" /> <TitleText text="再想一想！" /></h2>
           <p style={styles.lead}>看完提示，答錯的 {mistakes.length} 題可以再挑戰一次。<br />這是最後一次機會，加油！</p>
 
           <div style={styles.mistakeList}>
@@ -340,21 +342,21 @@ const Quiz = ({ user, config, onBack }) => {
               <div key={idx} style={styles.mistakeItem}>
                 <div style={styles.mistakeQ}>{m.content || '(圖片題)'}</div>
                 <div style={styles.explanationBox}>
-                  💡 <strong>{m.explanation ? '老師提示：' : '提示：'}</strong>{m.explanation || '請再仔細檢查一下題目，或者回想一下上課的內容喔！'}
+                  <PixelIcon e="💡" /> <strong>{m.explanation ? '老師提示：' : '提示：'}</strong>{m.explanation || '請再仔細檢查一下題目，或者回想一下上課的內容喔！'}
                 </div>
               </div>
             ))}
           </div>
 
           <button className="pixel-btn btn-blue" style={styles.actionBtn} onClick={handleRetryMistakes}>
-            ⚔️ <TitleText text="我準備好了，再挑戰一次！" />
+            <PixelIcon e="⚔️" /> <TitleText text="我準備好了，再挑戰一次！" />
           </button>
         </div>
       )}
 
       {gameState === 'result' && (
         <div className="pixel-card" style={styles.card}>
-          <h2 style={styles.title}>{finalScore === totalQuestions ? <>🎉 <TitleText text="完美過關！" /></> : <>📊 <TitleText text="測驗結束！" /></>}</h2>
+          <h2 style={styles.title}>{finalScore === totalQuestions ? <><PixelIcon e="🎉" /> <TitleText text="完美過關！" /></> : <><PixelIcon e="📊" /> <TitleText text="測驗結束！" /></>}</h2>
 
           <div style={styles.scoreRow}>
             <div className="pixel-box" style={styles.scoreBox}>
@@ -376,12 +378,12 @@ const Quiz = ({ user, config, onBack }) => {
                 </div>
               )}
               {coinSave === 'saving' && (
-                <div className="pixel-box" style={styles.coinPending}>⏳ 金幣存進去中…</div>
+                <div className="pixel-box" style={styles.coinPending}><PixelIcon e="⏳" /> 金幣存進去中…</div>
               )}
               {coinSave === 'error' && (
                 <div className="pixel-box" style={styles.coinPending}>
-                  <p style={{ margin: '0 0 10px' }}>😅 {coinsEarned} 金幣還沒存好，可能是網路斷掉了。</p>
-                  <button className="pixel-btn btn-yellow" style={styles.dialogBtn} onClick={() => saveCoins(coinsEarned)}>🔄 <TitleText text="再存一次" /></button>
+                  <p style={{ margin: '0 0 10px' }}><PixelIcon e="😅" /> {coinsEarned} 金幣還沒存好，可能是網路斷掉了。</p>
+                  <button className="pixel-btn btn-yellow" style={styles.dialogBtn} onClick={() => saveCoins(coinsEarned)}><PixelIcon e="🔄" /> <TitleText text="再存一次" /></button>
                 </div>
               )}
             </div>
@@ -392,14 +394,14 @@ const Quiz = ({ user, config, onBack }) => {
           {/* 🌟 兩次機會後仍答錯的題目，繼續給提示但不顯示答案，讓學生知道還要加強哪裡 */}
           {finalMistakes.length > 0 && (
             <div style={{textAlign: 'left', marginBottom: '20px'}}>
-              <h3 style={styles.subHeading}>💪 <TitleText text="這幾題再看一次答案：" /></h3>
+              <h3 style={styles.subHeading}><PixelIcon e="💪" /> <TitleText text="這幾題再看一次答案：" /></h3>
               <div style={styles.mistakeList}>
                 {finalMistakes.map((m, idx) => (
                   <div key={idx} style={styles.mistakeItem}>
                     <div style={styles.mistakeQ}>{m.content || '(圖片題)'}</div>
-                    <div style={styles.answerReveal}>✅ 正確答案：{m.options?.[m.correct_answer]}</div>
+                    <div style={styles.answerReveal}><PixelIcon e="✅" /> 正確答案：{m.options?.[m.correct_answer]}</div>
                     {m.explanation && (
-                      <div style={styles.explanationBox}>💡 <strong>老師提示：</strong>{m.explanation}</div>
+                      <div style={styles.explanationBox}><PixelIcon e="💡" /> <strong>老師提示：</strong>{m.explanation}</div>
                     )}
                   </div>
                 ))}
@@ -408,7 +410,7 @@ const Quiz = ({ user, config, onBack }) => {
           )}
 
           {coinsEarned > 0 && coinSave === 'saved' && (
-            <button className="pixel-btn btn-blue" style={styles.actionBtn} onClick={() => onBack('shop')}>🛍️ <TitleText text="去商城逛逛" /></button>
+            <button className="pixel-btn btn-blue" style={styles.actionBtn} onClick={() => onBack('shop')}><PixelIcon e="🛍️" /> <TitleText text="去商城逛逛" /></button>
           )}
           <button
             className={`pixel-btn ${coinsEarned > 0 && coinSave === 'saved' ? 'btn-ghost' : 'btn-blue'}`}

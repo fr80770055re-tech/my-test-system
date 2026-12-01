@@ -8,7 +8,7 @@ import StudentHome from './components/StudentHome';
 const Quiz = lazy(() => import('./components/Quiz'));
 const TeacherDashboard = lazy(() => import('./components/TeacherDashboard'));
 const BattlePlayer = lazy(() => import('./components/BattlePlayer'));
-const PageLoading = () => <div style={{ padding: '40px', textAlign: 'center', fontSize: '1.5rem', color: '#4a4a4a' }}>⏳ 載入中...</div>;
+const PageLoading = () => <div style={{ padding: '40px', textAlign: 'center', fontSize: '1.5rem', color: '#4a4a4a' }}><PixelIcon e="⏳" /> 載入中...</div>;
 import { useVersionCheck } from './hooks/useVersionCheck';
 import { isEmbeddedInAppBrowser } from './utils/browserDetect';
 import { useIsMobile } from './hooks/useIsMobile';
@@ -18,6 +18,8 @@ import { auth } from './firebase';
 import { isEligibleForBattle } from './utils/battle';
 
 import './index.css'; 
+import PixelIcon from './components/PixelIcon';
+import { iconize } from './utils/iconize';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -36,10 +38,10 @@ class ErrorBoundary extends React.Component {
       return (
         <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', backgroundColor: '#f2efeb', fontFamily: 'var(--app-font)', color: '#4a4a4a' }}>
           <div className="pixel-card" style={{ width: '100%', maxWidth: '440px', padding: '24px', textAlign: 'center' }}>
-            <h2 style={{ fontSize: '1.8rem', margin: '0 0 12px' }}>😅 <TitleText text="糟糕，畫面卡住了" /></h2>
+            <h2 style={{ fontSize: '1.8rem', margin: '0 0 12px' }}><PixelIcon e="😅" /> <TitleText text="糟糕，畫面卡住了" /></h2>
             <p style={{ fontSize: '1.2rem', lineHeight: 1.5, margin: '0 0 20px' }}>按下面的按鈕再試一次。<br />如果一直出現，請告訴老師。</p>
             <button className="pixel-btn btn-blue" style={{ width: '100%', minHeight: '56px', fontSize: '1.4rem' }} onClick={() => window.location.reload()}>
-              🔄 <TitleText text="再試一次" />
+              <PixelIcon e="🔄" /> <TitleText text="再試一次" />
             </button>
             <details style={{ marginTop: '20px', textAlign: 'left', fontSize: '0.95rem' }}>
               <summary style={{ cursor: 'pointer' }}>給老師看的錯誤資訊</summary>
@@ -103,12 +105,12 @@ function MainApp() {
     return (
       <div style={{ height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', backgroundColor: '#f2efeb' }}>
         <div className="pixel-card" style={{ backgroundColor: '#fff', padding: 'clamp(20px, 6vw, 50px)', textAlign: 'center', maxWidth: '90%', fontFamily: 'var(--app-font)' }}>
-          <h1 style={{ fontSize: 'clamp(1.8rem, 7vw, 2.5rem)', color: '#4a4a4a', marginBottom: '20px' }}>⚠️ <TitleText text="請切換瀏覽器" /></h1>
+          <h1 style={{ fontSize: 'clamp(1.8rem, 7vw, 2.5rem)', color: '#4a4a4a', marginBottom: '20px' }}><PixelIcon e="⚠️" /> <TitleText text="請切換瀏覽器" /></h1>
           <p style={{ fontSize: '1.2rem', color: '#4a4a4a', marginBottom: '20px', lineHeight: '1.5' }}>
             目前這個畫面是被 LINE、Facebook 或某些「掃 QR Code」App 內建的瀏覽器打開的，安全限制下無法登入 Google 帳號。
           </p>
           <div style={{ backgroundColor: '#fdf6e3', padding: '15px', border: '3px dashed #4a4a4a', textAlign: 'left' }}>
-            <p style={{ fontWeight: 'bold', marginBottom: '10px' }}>👉 請依照以下步驟操作：</p>
+            <p style={{ fontWeight: 'bold', marginBottom: '10px' }}><PixelIcon e="👉" /> 請依照以下步驟操作：</p>
             <ol style={{ paddingLeft: '20px', margin: 0 }}>
               <li>點擊右上角的 <strong>[⋮]</strong> 或 <strong>[⎋]</strong> 圖示</li>
               <li>選擇 <strong>「使用預設瀏覽器開啟」</strong> 或 <strong>「在 Safari 中開啟」</strong></li>
@@ -132,7 +134,7 @@ function MainApp() {
           fontFamily: 'var(--app-font)', fontSize: '1.1rem', fontWeight: 'bold',
           borderBottom: '3px solid #4a4a4a',
         }}>
-          <span>{isMobile ? '🔄 有新版本囉！' : '🔄 系統已經更新到新版本囉！建議先完成手上的作答，再重新整理套用最新內容。'}</span>
+          <span>{iconize(isMobile ? '🔄 有新版本囉！' : '🔄 系統已經更新到新版本囉！建議先完成手上的作答，再重新整理套用最新內容。')}</span>
           <button
             className="pixel-btn btn-blue"
             style={{ minHeight: '44px', padding: '5px 15px', fontSize: '1rem' }}

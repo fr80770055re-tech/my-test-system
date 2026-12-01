@@ -11,6 +11,8 @@ import { BADGES, countMastered, updateStats, newlyEarned } from '../utils/badges
 import { todayNumber, shuffle, summarize, mistakeChars, cardTag, pickRound, applyResult, MASTERED_LEVEL } from '../utils/vocabProgress';
 import { buildIndexes, makeQuestion, familyView } from '../utils/vocabQuiz';
 import { loadDict } from '../utils/dictLoader';
+import PixelIcon from './PixelIcon';
+import { iconize } from '../utils/iconize';
 
 // 🌟 生字本體改用楷體風格字型（跨平台的 LXGW WenKai TC），筆順字形比一般黑體更貼近課本教學
 const KAITI_FONT = '"LXGW WenKai TC", "標楷體", "DFKai-SB", serif';
@@ -45,7 +47,7 @@ const CardBack = ({ char, info }) => {
 
   return (
     <div style={styles.cardBack}>
-      <div style={styles.cardHint}>👉 點擊空白處翻回正面</div>
+      <div style={styles.cardHint}><PixelIcon e="👉" /> 點擊空白處翻回正面</div>
 
       <div style={styles.backHeader}>
         <StrokeOrder char={char} size={170} fontFamily={KAITI_FONT} />
@@ -299,7 +301,7 @@ const VocabGame = ({ user, userData, onBack }) => {
       {/* 1. 選單 */}
       {gameState === 'menu' && (
         <div className="pixel-card" style={styles.card}>
-          <h2 style={styles.title}>📖 識字修練場</h2>
+          <h2 style={styles.title}><PixelIcon e="📖" /> 識字修練場</h2>
           <p style={styles.desc}>每局 {ROUND_SIZE} 字：還沒學過的新字、到期該複習的字會優先出現；答錯的字會收進錯字本，隔天再挑戰！</p>
           <div style={styles.btnGroup}>
             {Object.entries(LEVELS).map(([key, level]) => {
@@ -311,7 +313,7 @@ const VocabGame = ({ user, userData, onBack }) => {
                     <div style={{...styles.progressFill, width: `${(s.mastered / s.total) * 100}%`}} />
                   </div>
                   <span style={styles.progressText}>
-                    ✅ 已掌握 {s.mastered} / {s.total} 字{s.due > 0 ? `・🔁 待複習 ${s.due} 字` : ''}・🎁 最高 {level.reward} 金幣
+                    <PixelIcon e="✅" /> 已掌握 {s.mastered} / {s.total} 字{s.due > 0 ? iconize(`・🔁 待複習 ${s.due} 字`) : ''}・<PixelIcon e="🎁" /> 最高 {level.reward} 金幣
                   </span>
                 </button>
               );
@@ -322,21 +324,21 @@ const VocabGame = ({ user, userData, onBack }) => {
               disabled={mistakeList.length === 0}
               onClick={() => startGame('mistakes')}
             >
-              📕 錯字本複習（{mistakeList.length} 字）
-              <br /><span style={styles.progressText}>{mistakeList.length > 0 ? `答對就能移出錯字本・🎁 最高 ${MISTAKE_MODE.reward} 金幣` : '目前沒有錯字，太棒了！'}</span>
+              <PixelIcon e="📕" /> 錯字本複習（{mistakeList.length} 字）
+              <br /><span style={styles.progressText}>{mistakeList.length > 0 ? iconize(`答對就能移出錯字本・🎁 最高 ${MISTAKE_MODE.reward} 金幣`) : '目前沒有錯字，太棒了！'}</span>
             </button>
           </div>
           <button className="pixel-btn btn-yellow" style={{...styles.actionBtn, marginTop: '15px', color: '#4a4a4a'}} onClick={() => setGameState('badges')}>
-            🏅 我的徽章（{BADGES.filter(b => earnedBadges[b.id]).length} / {BADGES.length}）
+            <PixelIcon e="🏅" /> 我的徽章（{BADGES.filter(b => earnedBadges[b.id]).length} / {BADGES.length}）
           </button>
-          <button className="pixel-btn btn-gray" style={{...styles.actionBtn, marginTop: '15px'}} onClick={onBack}>⬅ 返回主頁</button>
+          <button className="pixel-btn btn-gray" style={{...styles.actionBtn, marginTop: '15px'}} onClick={onBack}><PixelIcon e="⬅" /> 返回主頁</button>
         </div>
       )}
 
       {/* 徽章牆 */}
       {gameState === 'badges' && (
         <div className="pixel-card" style={styles.card}>
-          <h2 style={styles.title}>🏅 我的徽章</h2>
+          <h2 style={styles.title}><PixelIcon e="🏅" /> 我的徽章</h2>
           <p style={{fontSize: '1.1rem', color: '#4a4a4a'}}>
             已收集 {BADGES.filter(b => earnedBadges[b.id]).length} / {BADGES.length} 枚・連續練習 {userData.stats?.streak || 0} 天・已掌握 {countMastered(progress)} 字
           </p>
@@ -348,19 +350,19 @@ const VocabGame = ({ user, userData, onBack }) => {
                   <img src={b.icon} alt={b.name} style={{...styles.badgeIcon, filter: got ? 'none' : 'grayscale(1)'}} />
                   <div style={styles.badgeName}>{got ? b.name : '？？？'}</div>
                   <div style={styles.badgeDesc}>{b.desc}</div>
-                  <div style={styles.badgeReward}>{got ? '✅ 已獲得' : `🎁 ${b.reward} 金幣`}</div>
+                  <div style={styles.badgeReward}>{iconize(got ? '✅ 已獲得' : `🎁 ${b.reward} 金幣`)}</div>
                 </div>
               );
             })}
           </div>
-          <button className="pixel-btn btn-gray" style={{...styles.actionBtn, marginTop: '20px'}} onClick={() => setGameState('menu')}>⬅ 回修練場選單</button>
+          <button className="pixel-btn btn-gray" style={{...styles.actionBtn, marginTop: '20px'}} onClick={() => setGameState('menu')}><PixelIcon e="⬅" /> 回修練場選單</button>
         </div>
       )}
 
       {/* 2. 預載畫面 */}
       {gameState === 'loading' && (
         <div className="pixel-card" style={styles.card}>
-          <h2 style={{fontSize: '2rem', color: '#4a4a4a'}}>⏳ 正在準備字卡資料...</h2>
+          <h2 style={{fontSize: '2rem', color: '#4a4a4a'}}><PixelIcon e="⏳" /> 正在準備字卡資料...</h2>
         </div>
       )}
 
@@ -368,10 +370,10 @@ const VocabGame = ({ user, userData, onBack }) => {
       {gameState === 'flashcard' && (
         <div className="pixel-card" style={styles.card}>
           <h3 style={{color: '#4a4a4a', margin: '0 0 10px 0'}}>
-            🧠 記憶時間 ({currentCardIndex + 1}/{targetWords.length})
+            <PixelIcon e="🧠" /> 記憶時間 ({currentCardIndex + 1}/{targetWords.length})
             {cardTags[targetWords[currentCardIndex]] && (
               <span style={{...styles.cardTag, backgroundColor: TAG_LABELS[cardTags[targetWords[currentCardIndex]]].color}}>
-                {TAG_LABELS[cardTags[targetWords[currentCardIndex]]].text}
+                {iconize(TAG_LABELS[cardTags[targetWords[currentCardIndex]]].text)}
               </span>
             )}
           </h3>
@@ -383,7 +385,7 @@ const VocabGame = ({ user, userData, onBack }) => {
           >
             {!isFlipped ? (
               <>
-                <div style={styles.cardHint}>👉 點擊翻面查看讀音、筆順與字義</div>
+                <div style={styles.cardHint}><PixelIcon e="👉" /> 點擊翻面查看讀音、筆順與字義</div>
                 <div style={styles.cardWordBig}>{targetWords[currentCardIndex]}</div>
               </>
             ) : (
@@ -401,7 +403,7 @@ const VocabGame = ({ user, userData, onBack }) => {
                   setIsFlipped(false);
                 }}
               >
-                ⬅ 上一個字
+                <PixelIcon e="⬅" /> 上一個字
               </button>
             )}
 
@@ -414,11 +416,11 @@ const VocabGame = ({ user, userData, onBack }) => {
                   setIsFlipped(false);
                 }}
               >
-                下一個字 ➔
+                下一個字 <PixelIcon e="➔" />
               </button>
             ) : (
               <button className="pixel-btn btn-red" style={{...styles.actionBtn, flex: 1}} onClick={startQuiz}>
-                ⚔️ 開始驗收！
+                <PixelIcon e="⚔️" /> 開始驗收！
               </button>
             )}
           </div>
@@ -429,7 +431,7 @@ const VocabGame = ({ user, userData, onBack }) => {
       {gameState === 'quiz' && q && (
         <div className="pixel-card" style={styles.card}>
           <h3 style={{color: '#4a4a4a', margin: '0 0 10px 0'}}>
-            🎯 {isFirstRound ? '識字大考驗' : '補考時間'} ({currentQuizIndex + 1}/{questions.length})
+            <PixelIcon e="🎯" /> {isFirstRound ? '識字大考驗' : '補考時間'} ({currentQuizIndex + 1}/{questions.length})
           </h3>
 
           <div style={styles.quizPromptBox}>
@@ -466,7 +468,7 @@ const VocabGame = ({ user, userData, onBack }) => {
       {/* 5. 錯誤複習畫面 */}
       {gameState === 'reviewMistakes' && (
         <div className="pixel-card" style={styles.card}>
-          <h2 style={{...styles.title, color: '#c0392b'}}>😵 哎呀！有幾個字要再記一下喔！</h2>
+          <h2 style={{...styles.title, color: '#c0392b'}}><PixelIcon e="😵" /> 哎呀！有幾個字要再記一下喔！</h2>
           <p style={{fontSize: '1.2rem'}}>先複習一下剛剛答錯的 {mistakes.length} 個字，確認記起來後再挑戰一次！</p>
 
           <div style={styles.mistakeList}>
@@ -484,7 +486,7 @@ const VocabGame = ({ user, userData, onBack }) => {
           </div>
 
           <button className="pixel-btn btn-red" style={styles.actionBtn} onClick={handleRetryMistakes}>
-            ⚔️ 我記起來了，再次挑戰！
+            <PixelIcon e="⚔️" /> 我記起來了，再次挑戰！
           </button>
         </div>
       )}
@@ -492,19 +494,19 @@ const VocabGame = ({ user, userData, onBack }) => {
       {/* 6. 結算畫面 */}
       {gameState === 'result' && roundSummary && (
         <div className="pixel-card" style={styles.card}>
-          <h2 style={styles.title}>🎉 完美通關</h2>
+          <h2 style={styles.title}><PixelIcon e="🎉" /> 完美通關</h2>
           <div className="pixel-box" style={styles.scoreBox}>
             第一次作答正確數：<span style={{fontSize:'2.5rem', fontWeight:'bold', color:'#8ca279'}}>{roundSummary.score}</span> / {targetWords.length}
 
             <div style={styles.summaryRow}>
-              <span style={styles.summaryChip}>🆕 新學 {roundSummary.newChars} 字</span>
-              <span style={styles.summaryChip}>🏆 新掌握 {roundSummary.newlyMastered} 字</span>
-              <span style={styles.summaryChip}>📕 收進錯字本 {roundSummary.toMistakeBook} 字</span>
+              <span style={styles.summaryChip}><PixelIcon e="🆕" /> 新學 {roundSummary.newChars} 字</span>
+              <span style={styles.summaryChip}><PixelIcon e="🏆" /> 新掌握 {roundSummary.newlyMastered} 字</span>
+              <span style={styles.summaryChip}><PixelIcon e="📕" /> 收進錯字本 {roundSummary.toMistakeBook} 字</span>
             </div>
 
             {roundSummary.earned.length > 0 && (
               <div style={styles.newBadgeBox}>
-                <div style={{fontSize: '1.4rem', fontWeight: 'bold', color: '#c0392b'}}>🏅 獲得新徽章！（加發 {roundSummary.bonus} 金幣）</div>
+                <div style={{fontSize: '1.4rem', fontWeight: 'bold', color: '#c0392b'}}><PixelIcon e="🏅" /> 獲得新徽章！（加發 {roundSummary.bonus} 金幣）</div>
                 <div style={styles.newBadgeRow}>
                   {roundSummary.earned.map(b => (
                     <div key={b.id} style={styles.newBadge}>
@@ -524,7 +526,7 @@ const VocabGame = ({ user, userData, onBack }) => {
                 </div>
               ) : (
                 <div style={{color: '#b97a7a', fontSize: '1.3rem'}}>
-                  😢 這次第一次作答對率較低，沒有獲得金幣，多熟悉幾次下次就能拿到獎勵囉！
+                  <PixelIcon e="😢" /> 這次第一次作答對率較低，沒有獲得金幣，多熟悉幾次下次就能拿到獎勵囉！
                 </div>
               )}
             </div>

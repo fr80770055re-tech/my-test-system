@@ -6,6 +6,7 @@ import { TEAM_LABELS, TEAM_COLORS } from '../utils/battle';
 import BattleResults from './BattleResults';
 import { BattleAvatar, TeamBattleBar, Confetti, SoundToggle, Ico } from './BattleVisuals';
 import { playSound } from '../utils/battleSound';
+import PixelIcon from './PixelIcon';
 
 // 同一題只寫一次作答紀錄（重新整理後也不重複；同一台平板換帳號也分開記）
 const loggedKey = (gameId, uid, qIndex) => `battle-logged-${gameId}-${uid}-${qIndex}`;
@@ -168,7 +169,7 @@ const BattlePlayer = ({ user, battle, onLeave }) => {
           <h2 style={styles.title}><Ico n="finish" /> <TitleText text="對抗結束！" /></h2>
           {(me?.rank <= 3 || (mode === 'team' && team && battle.results?.winner === team)) && <Confetti burstKey={`${gameId}-end`} amount={180} />}
           <BattleResults results={battle.results} me={me?.rank ? { rank: me.rank, score: me.score || 0, reward: me.reward?.total || 0 } : null} />
-          <button className="pixel-btn btn-ghost" style={{ ...styles.actionBtn, marginTop: '24px' }} onClick={onLeave}>⬅ <TitleText text="回主頁" /></button>
+          <button className="pixel-btn btn-ghost" style={{ ...styles.actionBtn, marginTop: '24px' }} onClick={onLeave}><PixelIcon e="⬅" /> <TitleText text="回主頁" /></button>
         </div>
       </div>
     );

@@ -4,13 +4,15 @@ import TitleText from './TitleText';
 // 🌟 遊戲點進去才下載，學生主頁先快速顯示
 const VocabGame = lazy(() => import('./VocabGame'));
 const MathGame = lazy(() => import('./MathGame'));
-const GameLoading = () => <h2 style={{ textAlign: 'center', color: '#4a4a4a' }}>⏳ 遊戲載入中...</h2>;
+const GameLoading = () => <h2 style={{ textAlign: 'center', color: '#4a4a4a' }}><PixelIcon e="⏳" /> 遊戲載入中...</h2>;
 // 🌟 確保所有需要的 Firebase 功能都有引入
 import { doc, getDoc, updateDoc, setDoc, onSnapshot, query, collection, where, getDocs, deleteDoc, runTransaction, arrayUnion, deleteField } from 'firebase/firestore';
 import { db } from '../firebase';
 import { SHOP_ITEMS, DEFAULT_BASE_URL, moneyIconImg, getAccessoryLayerStyle } from '../data/shopItems';
 import { useIsMobile } from '../hooks/useIsMobile';
 import PixelDialog from './PixelDialog';
+import PixelIcon from './PixelIcon';
+import { iconize } from '../utils/iconize';
 
 const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
   const [userData, setUserData] = useState(null);
@@ -259,7 +261,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
     onStartQuiz({ subject: selectedSubject, unit: selectedUnit, mode: quizMode, settings: sysSettings });
   };
 
-  if (isLoading || !userData) return <div style={styles.container}><h2>⏳ 載入中...</h2></div>;
+  if (isLoading || !userData) return <div style={styles.container}><h2><PixelIcon e="⏳" /> 載入中...</h2></div>;
 
   if (showVocabGame) {
     return (
@@ -318,7 +320,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
               ...(!isOwned && shortfall > 0 ? styles.itemCardLocked : null),
             }}
           >
-            {isEquipped && <span style={styles.wearingTag}>✔ 穿著</span>}
+            {isEquipped && <span style={styles.wearingTag}><PixelIcon e="✔" /> 穿著</span>}
             <img src={item.imageUrl} alt={item.name} style={isMobile ? styles.shopItemImageMobile : styles.shopItemImage} />
             <div style={isMobile ? styles.itemNameMobile : styles.itemName}>{item.name}</div>
             {!isOwned ? (
@@ -396,17 +398,17 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
       )}
 
       <div style={styles.quizPanel}>
-        {renderToggle(<>✏️ <TitleText text="科目" /></>, [{ value: '國語', label: '國語' }, { value: '數學', label: '數學' }], selectedSubject, setSelectedSubject)}
+        {renderToggle(<><PixelIcon e="✏️" /> <TitleText text="科目" /></>, [{ value: '國語', label: '國語' }, { value: '數學', label: '數學' }], selectedSubject, setSelectedSubject)}
 
         <label style={styles.fieldset}>
-          <span style={styles.legend}>📖 <TitleText text="單元" /></span>
+          <span style={styles.legend}><PixelIcon e="📖" /> <TitleText text="單元" /></span>
           <select className="pixel-select" value={selectedUnit} onChange={(e) => setSelectedUnit(e.target.value)}>
-            <option value="ALL">🔀 全部單元混合</option>
+            <option value="ALL">全部單元混合</option>
             {availableUnits.map(u => <option key={u} value={u}>{u}</option>)}
           </select>
         </label>
 
-        {renderToggle(<>🎮 <TitleText text="模式" /></>, [
+        {renderToggle(<><PixelIcon e="🎮" /> <TitleText text="模式" /></>, [
           { value: 'formal', label: '正式測驗', note: '賺金幣' },
           { value: 'practice', label: '練習', note: sysSettings.practiceReward > 0 ? `+${sysSettings.practiceReward} 金幣` : '隨時可玩' },
         ], quizMode, setQuizMode)}
@@ -418,22 +420,22 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
         disabled={isCoolingDown}
         onClick={handleStartClick}
       >
-        {isCoolingDown ? <>⏳ <TitleText text="正式測驗休息中" />（{cooldownMinutes} 分）</> : <>🚀 <TitleText text="開始測驗" /></>}
+        {isCoolingDown ? <><PixelIcon e="⏳" /> <TitleText text="正式測驗休息中" />（{cooldownMinutes} 分）</> : <><PixelIcon e="🚀" /> <TitleText text="開始測驗" /></>}
       </button>
       {isCoolingDown && (
         <div style={styles.cooldownHint}>
           <p style={{ margin: '0 0 10px' }}>正式測驗每 {sysSettings.cooldownMinutes} 分鐘可以考一次。休息的時候，可以先玩練習或修練場！</p>
-          <button type="button" className="pixel-btn btn-paper" style={styles.practiceBtn} onClick={() => setQuizMode('practice')}>🎮 <TitleText text="改玩練習模式" /></button>
+          <button type="button" className="pixel-btn btn-paper" style={styles.practiceBtn} onClick={() => setQuizMode('practice')}><PixelIcon e="🎮" /> <TitleText text="改玩練習模式" /></button>
         </div>
       )}
 
       {/* 兩個小遊戲是次要入口：並排的小卡，不跟「開始測驗」搶 */}
       <div style={styles.gameRow}>
         <button className="pixel-btn btn-green" style={styles.gameBtn} onClick={() => setShowVocabGame(true)}>
-          <span style={styles.gameIcon}>📖</span><TitleText text="識字修練場" />
+          <span style={styles.gameIcon}><PixelIcon e="📖" /></span><TitleText text="識字修練場" />
         </button>
         <button className="pixel-btn btn-yellow" style={styles.gameBtn} onClick={() => setShowMathGame(true)}>
-          <span style={styles.gameIcon}>✖️</span><TitleText text="九九乘法道場" />
+          <span style={styles.gameIcon}><PixelIcon e="🧮" /></span><TitleText text="九九乘法道場" />
         </button>
       </div>
     </div>
@@ -460,8 +462,8 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
 
   const noticeCard = notice && (
     <div className="pixel-box" role="status" style={{ ...styles.notice, backgroundColor: notice.tone === 'good' ? '#e6ecdf' : '#fdf6e3' }}>
-      <span style={{ flex: 1 }}>{notice.text}</span>
-      <button className="pixel-btn btn-ghost" style={styles.noticeClose} onClick={() => setNotice(null)} aria-label="關閉提示">✕</button>
+      <span style={{ flex: 1 }}>{iconize(notice.text)}</span>
+      <button className="pixel-btn btn-ghost" style={styles.noticeClose} onClick={() => setNotice(null)} aria-label="關閉提示"><PixelIcon e="✕" /></button>
     </div>
   );
 
@@ -474,7 +476,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
   const hwNoticeCard = hwItems.length > 0 && (
     <div className="pixel-box" role="status" style={{ ...styles.notice, ...styles.hwNotice }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={styles.hwTitle}>📒 <TitleText text="作業獎勵" /></div>
+        <div style={styles.hwTitle}><PixelIcon e="📒" /> <TitleText text="作業獎勵" /></div>
         <ul style={styles.hwList}>
           {hwItems.map((it, i) => (
             <li key={i} style={styles.hwItem}>
@@ -492,7 +494,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
   );
 
   const accessoryHint = (
-    <p style={styles.shopHint}>🎀 一次只能戴一個飾品，穿上新的會自動換掉舊的。</p>
+    <p style={styles.shopHint}><PixelIcon e="🎀" /> 一次只能戴一個飾品，穿上新的會自動換掉舊的。</p>
   );
 
   const buyShortfall = buyTarget ? buyTarget.price - userData.coins : 0;
@@ -504,7 +506,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
         <button className="pixel-btn btn-blue" style={styles.dialogBtn} onClick={closeBuyDialog}><TitleText text="知道了，去賺金幣！" /></button>
       ) : (<>
         <button className="pixel-btn btn-yellow" style={styles.dialogBtn} onClick={confirmBuy} disabled={isBuying}>
-          {isBuying ? <>⏳ <TitleText text="購買中…" /></> : <TitleText text="買下並穿上" />}
+          {isBuying ? <><PixelIcon e="⏳" /> <TitleText text="購買中…" /></> : <TitleText text="買下並穿上" />}
         </button>
         <button className="pixel-btn btn-ghost" style={styles.dialogBtn} onClick={closeBuyDialog} disabled={isBuying} data-autofocus><TitleText text="再想想" /></button>
       </>)}
@@ -526,13 +528,13 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
       {buyShortfall <= 0 && buyTarget.type === 'accessory' && equippedAccessory && (
         <p style={{ margin: '10px 0 0', fontSize: '1rem' }}>會換掉你現在戴的「{equippedAccessory.name}」</p>
       )}
-      {buyError && <div className="pixel-box" role="alert" style={styles.dialogError}>{buyError}</div>}
+      {buyError && <div className="pixel-box" role="alert" style={styles.dialogError}>{iconize(buyError)}</div>}
     </PixelDialog>
   );
 
   const toastEl = toast && (
     <div className="pixel-badge pixel-dialog" role="status" style={{ ...styles.toast, bottom: isMobile ? 'calc(84px + env(safe-area-inset-bottom))' : '40px' }}>
-      {toast}
+      {iconize(toast)}
     </div>
   );
 
@@ -553,7 +555,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
               <div key={hopKey} className={`pixel-box ${hopping ? 'avatar-hop' : ''}`} style={styles.avatarStrip} onAnimationEnd={onHopEnd}>
                 {renderAvatarLayers()}
               </div>
-              <h3 style={{ margin: 0, fontSize: '1.4rem', flex: 1 }}>🛍️ <TitleText text="造型商城" /></h3>
+              <h3 style={{ margin: 0, fontSize: '1.4rem', flex: 1 }}><PixelIcon e="🛍️" /> <TitleText text="造型商城" /></h3>
               <div className="pixel-badge" style={styles.coinBadgeMobile} aria-label={`目前有 ${userData.coins} 金幣`}>
                 <img src={moneyIconImg} alt="" style={styles.moneyIconSmall} />
                 <span>{userData.coins}</span>
@@ -566,7 +568,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
                 aria-pressed={shopCategory === 'base'}
                 onClick={() => setShopCategory('base')}
               >
-                🧑‍🤝‍🧑 <TitleText text="人物角色" />
+                <PixelIcon e="🧑‍🤝‍🧑" /> <TitleText text="人物角色" />
               </button>
               <button
                 className={`pixel-btn btn-paper ${shopCategory === 'accessory' ? 'is-pressed' : ''}`}
@@ -574,7 +576,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
                 aria-pressed={shopCategory === 'accessory'}
                 onClick={() => setShopCategory('accessory')}
               >
-                🎀 <TitleText text="飾品配件" />
+                <PixelIcon e="🎀" /> <TitleText text="飾品配件" />
               </button>
             </div>
             {shopCategory === 'accessory' && accessoryHint}
@@ -589,7 +591,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
             aria-current={mobileTab === 'quiz' ? 'page' : undefined}
             onClick={() => { setMobileTab('quiz'); window.scrollTo(0, 0); }}
           >
-            <span style={styles.navIcon}>✏️</span><TitleText text="測驗" />
+            <span style={styles.navIcon}><PixelIcon e="📝" /></span><TitleText text="測驗" />
           </button>
           <button
             className="nav-btn"
@@ -597,7 +599,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
             aria-current={mobileTab === 'shop' ? 'page' : undefined}
             onClick={() => { setMobileTab('shop'); window.scrollTo(0, 0); }}
           >
-            <span style={styles.navIcon}>🛍️</span><TitleText text="商城" />
+            <span style={styles.navIcon}><PixelIcon e="🛍️" /></span><TitleText text="商城" />
           </button>
         </nav>
 
@@ -618,14 +620,14 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
         {quizCard}
 
         <div ref={shopCardRef} className="pixel-card" style={{ ...styles.shopCard, scrollMarginTop: '72px' }}>
-          <h3 style={styles.cardTitle}>🛍️ <TitleText text="造型商城" /></h3>
+          <h3 style={styles.cardTitle}><PixelIcon e="🛍️" /> <TitleText text="造型商城" /></h3>
 
-          <h4 style={styles.sectionTitle}><span className="pixel-tag">🧑‍🤝‍🧑 <TitleText text="人物角色" /></span></h4>
+          <h4 style={styles.sectionTitle}><span className="pixel-tag"><PixelIcon e="🧑‍🤝‍🧑" /> <TitleText text="人物角色" /></span></h4>
           {renderShopGrid('base')}
 
           <hr style={styles.divider} />
 
-          <h4 style={styles.sectionTitle}><span className="pixel-tag">🎀 <TitleText text="飾品配件" /></span></h4>
+          <h4 style={styles.sectionTitle}><span className="pixel-tag"><PixelIcon e="🎀" /> <TitleText text="飾品配件" /></span></h4>
           {accessoryHint}
           {renderShopGrid('accessory')}
         </div>

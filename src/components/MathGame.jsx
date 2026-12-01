@@ -3,6 +3,7 @@ import TitleText from './TitleText';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import moneyIconImg from '../assets/money.png';
+import PixelIcon from './PixelIcon';
 
 const MathGame = ({ user, userData, onBack }) => {
   const [gameState, setGameState] = useState('menu'); // 'menu', 'playing', 'result'
@@ -111,18 +112,18 @@ const MathGame = ({ user, userData, onBack }) => {
       {/* --- 選單畫面 --- */}
       {gameState === 'menu' && (
         <div className="pixel-card" style={styles.card}>
-          <h2 style={styles.title}>✖️ <TitleText text="九九乘法道場" /></h2>
+          <h2 style={styles.title}><PixelIcon e="🧮" /> <TitleText text="九九乘法道場" /></h2>
           <p style={styles.desc}>挑戰你的直覺反射！在時間內答對越多題，獲得的金幣越多！</p>
           
           <div style={styles.btnGroup}>
             <button className="pixel-btn btn-blue" style={styles.actionBtn} onClick={() => startGame(60)}>
-              ⏱️ <TitleText text="60秒 極速挑戰" /> <br/><span style={{fontSize:'1.1rem', color:'#dcdfdc'}}><TitleText text="(最高獎勵 5 金幣)" /></span>
+              <PixelIcon e="⏱️" /> <TitleText text="60秒 極速挑戰" /> <br/><span style={{fontSize:'1.1rem', color:'#dcdfdc'}}><TitleText text="(最高獎勵 5 金幣)" /></span>
             </button>
             <button className="pixel-btn btn-green" style={styles.actionBtn} onClick={() => startGame(120)}>
-              ⏱️ <TitleText text="120秒 耐力挑戰" /> <br/><span style={{fontSize:'1.1rem', color:'#dcdfdc'}}><TitleText text="(最高獎勵 10 金幣)" /></span>
+              <PixelIcon e="⏱️" /> <TitleText text="120秒 耐力挑戰" /> <br/><span style={{fontSize:'1.1rem', color:'#dcdfdc'}}><TitleText text="(最高獎勵 10 金幣)" /></span>
             </button>
           </div>
-          <button className="pixel-btn btn-gray" style={{...styles.actionBtn, marginTop: '30px'}} onClick={onBack}>⬅ <TitleText text="返回主頁" /></button>
+          <button className="pixel-btn btn-gray" style={{...styles.actionBtn, marginTop: '30px'}} onClick={onBack}><PixelIcon e="⬅" /> <TitleText text="返回主頁" /></button>
         </div>
       )}
 
@@ -131,10 +132,10 @@ const MathGame = ({ user, userData, onBack }) => {
         <div className="pixel-card" style={styles.card}>
           <div style={styles.headerInfo}>
             <div style={styles.timerBox}>
-              ⏳ 剩餘時間: <span style={{color: timeLeft <= 10 ? '#c0392b' : '#4a4a4a'}}>{timeLeft}</span> 秒
+              <PixelIcon e="⏳" /> 剩餘時間: <span style={{color: timeLeft <= 10 ? '#c0392b' : '#4a4a4a'}}>{timeLeft}</span> 秒
             </div>
             <div style={styles.scoreBox}>
-              ✅ 答對: {score} 題
+              <PixelIcon e="✅" /> 答對: {score} 題
             </div>
           </div>
 
@@ -163,11 +164,11 @@ const MathGame = ({ user, userData, onBack }) => {
             <div style={{marginTop: '20px'}}>
               {earnedCoins > 0 ? (
                 <div style={{color: '#d6b75a', fontSize: '1.5rem', fontWeight: 'bold'}}>
-                  🎉 恭喜！獲得 <img src={moneyIconImg} alt="money" style={styles.moneyIcon} /> {earnedCoins} 金幣！
+                  <PixelIcon e="🎉" /> 恭喜！獲得 <img src={moneyIconImg} alt="money" style={styles.moneyIcon} /> {earnedCoins} 金幣！
                 </div>
               ) : (
                 <div style={{color: '#b97a7a', fontSize: '1.3rem'}}>
-                  😢 加油！下次答對更多題就能拿到獎勵囉！
+                  <PixelIcon e="😢" /> 加油！下次答對更多題就能拿到獎勵囉！
                 </div>
               )}
             </div>

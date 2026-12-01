@@ -3,6 +3,7 @@ import TitleText from './TitleText';
 // 🌟 確保引入了 getRedirectResult 和 signInWithRedirect
 import { signInWithPopup, signInWithRedirect, getRedirectResult } from 'firebase/auth';
 import { auth, provider } from '../firebase';
+import PixelIcon from './PixelIcon';
 
 const Login = ({ onLoginSuccess }) => {
   const [isLoading, setIsLoading] = useState(true);
@@ -59,7 +60,7 @@ const Login = ({ onLoginSuccess }) => {
     return (
       <div style={styles.container}>
         <div className="pixel-card" style={styles.card}>
-          <h2 style={{ color: '#4a4a4a', fontSize: '1.8rem' }}>⏳ 系統登入中...</h2>
+          <h2 style={{ color: '#4a4a4a', fontSize: '1.8rem' }}><PixelIcon e="⏳" /> 系統登入中...</h2>
           <p style={{ color: '#7f8c8d', marginTop: '10px' }}>請稍候，正在為您連接 Google</p>
         </div>
         <div style={styles.credit}>© 2026 浩宇老師｜桃源國小專用</div>
@@ -74,12 +75,12 @@ const Login = ({ onLoginSuccess }) => {
         <p style={{ fontSize: '1.2rem', color: '#7f8c8d', marginBottom: '30px' }}>請使用 Google 帳號登入系統</p>
 
         <button className="pixel-btn btn-blue" style={styles.loginBtn} onClick={handleGoogleLogin}>
-          🔑 <TitleText text="Google 一鍵登入" />
+          <PixelIcon e="🔑" /> <TitleText text="Google 一鍵登入" />
         </button>
 
         <div style={{ marginTop: '25px', padding: '15px', backgroundColor: '#fdf6e3', borderRadius: '10px', border: '3px dashed #d6b75a', textAlign: 'left' }}>
           <p style={{ color: '#c0392b', fontSize: '1rem', fontWeight: 'bold', margin: '0 0 10px 0' }}>
-            ⚠️ 手機／平板使用重要提醒：
+            <PixelIcon e="⚠️" /> 手機／平板使用重要提醒：
           </p>
           <p style={{ color: '#4a4a4a', fontSize: '0.95rem', margin: '0' }}>
             若您是從 LINE、FB 或「掃 QR Code」App 點開這個畫面，請務必點擊右上角 <strong>[⋮]</strong> 或 <strong>[⎋]</strong>，選擇 <strong>「以預設瀏覽器開啟」</strong>（Safari 或 Chrome），才能順利登入喔！建議直接用內建「相機」App 掃 QR Code 最不容易出問題。

@@ -11,6 +11,7 @@ import {
 import BattleResults from './BattleResults';
 import { BattleAvatar, TeamBattleBar, Confetti, SoundToggle, Ico } from './BattleVisuals';
 import { playSound } from '../utils/battleSound';
+import PixelIcon from './PixelIcon';
 
 const GROUP_LABELS = { zhong: '五年忠班', others: '其他使用者', all: '全部' };
 const tsToMs = (ts) => (ts && typeof ts.toMillis === 'function' ? ts.toMillis() : null);
@@ -360,7 +361,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
     return (
       <div className="pixel-card" style={styles.card}>
         <h3 style={styles.title}><Ico n="battle" /> <TitleText text="開一場搶答對抗" /></h3>
-        {bankLoading ? <p>⏳ 讀取題庫中...</p> : (
+        {bankLoading ? <p><PixelIcon e="⏳" /> 讀取題庫中...</p> : (
           <div style={styles.form}>
             <Field label="模式">
               <div style={styles.choiceRow}>
@@ -375,7 +376,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
             </Field>
             <Field label="單元">
               <select className="pixel-select" value={unit} onChange={(e) => setUnit(e.target.value)}>
-                <option value="ALL">🔀 全部單元混合</option>
+                <option value="ALL">全部單元混合</option>
                 {units.map(u => <option key={u} value={u}>{u}</option>)}
               </select>
             </Field>
@@ -393,9 +394,9 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
               </p>
             </Field>
             <div className="pixel-box" style={styles.notice}>
-              👥 參加對象：<strong>{GROUP_LABELS[groupFilter]}</strong>，共 {expectedPlayers.length} 人
+              <PixelIcon e="👥" /> 參加對象：<strong>{GROUP_LABELS[groupFilter]}</strong>，共 {expectedPlayers.length} 人
               {absentIds.size > 0 && `（已排除今日缺席生）`}。要換群組，請到「班級經營」切換。<br />
-              ⚠️ 開房後，這些學生的畫面會<strong>立刻跳進對抗</strong>，正在做的測驗會作廢。
+              <PixelIcon e="⚠️" /> 開房後，這些學生的畫面會<strong>立刻跳進對抗</strong>，正在做的測驗會作廢。
             </div>
             {error && <div role="alert" style={styles.error}>{error}</div>}
             <button className="pixel-btn btn-blue" style={styles.bigBtn} onClick={createGame} disabled={busy || availableCount === 0}>
@@ -416,7 +417,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
           if (status === 'lobby') { if (window.confirm('確定取消這個房間？學生會回到主頁。')) closeRoom(); }
           else if (window.confirm('確定現在就結束對抗並結算？')) endGame();
         }}>
-          {status === 'lobby' ? <TitleText text="取消房間" /> : <>⏹ <TitleText text="提前結束" /></>}
+          {status === 'lobby' ? <TitleText text="取消房間" /> : <><PixelIcon e="⏹" /> <TitleText text="提前結束" /></>}
         </button>
       )}
     </div>
@@ -424,7 +425,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
 
   const hostWarning = !isHost && status !== 'ended' && (
     <div className="pixel-box" style={styles.notice}>
-      ⚠️ 這場對抗由另一個老師視窗主控，這裡只能觀看。
+      <PixelIcon e="⚠️" /> 這場對抗由另一個老師視窗主控，這裡只能觀看。
       <button className="pixel-btn btn-yellow" style={{ ...styles.smallBtn, marginLeft: '10px' }} onClick={takeOverHost}><TitleText text="改由這裡主控" /></button>
     </div>
   );
@@ -457,7 +458,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
         {error && <div role="alert" style={styles.error}>{error}</div>}
         <div style={styles.choiceRow}>
           {game.mode === 'team' && (
-            <button className="pixel-btn btn-yellow" style={styles.midBtn} onClick={reshuffleTeams} disabled={!isHost || players.length < 2}>🎲 <TitleText text="重抽隊伍" /></button>
+            <button className="pixel-btn btn-yellow" style={styles.midBtn} onClick={reshuffleTeams} disabled={!isHost || players.length < 2}><PixelIcon e="🎲" /> <TitleText text="重抽隊伍" /></button>
           )}
           <button className="pixel-btn btn-blue" style={{ ...styles.midBtn, flex: 1 }} onClick={startBattle} disabled={!isHost || busy || players.length === 0}>
             {players.length === 0 ? <TitleText text="等學生進場..." /> : <>▶️ <TitleText text="開始對抗" />（{game.questionCount} 題）</>}
@@ -503,7 +504,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
         {status === 'question' ? (
           <div style={styles.choiceRow}>
             <span style={styles.answered}>已作答 {answerCount} / {players.length} 人</span>
-            <button className="pixel-btn btn-yellow" style={styles.midBtn} onClick={() => revealQuestion(qIndex)} disabled={!isHost}>⏭ <TitleText text="提前公布答案" /></button>
+            <button className="pixel-btn btn-yellow" style={styles.midBtn} onClick={() => revealQuestion(qIndex)} disabled={!isHost}><PixelIcon e="⏭" /> <TitleText text="提前公布答案" /></button>
           </div>
         ) : (
           <div style={styles.revealRow}>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { collection, deleteField, doc, getDoc, getDocs, runTransaction, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import TitleText from './TitleText';
+import PixelIcon from './PixelIcon';
 import {
   DEFAULT_HOMEWORK_REWARD, ledgerIdOf, parseSeat, planHomeworkSettlement, settleOne,
 } from '../utils/homeworkRewards';
@@ -162,7 +163,7 @@ const HomeworkSettle = ({ students, onClose }) => {
     <div style={styles.overlay} onClick={onClose}>
       <div className="pixel-card pixel-dialog" style={styles.panel} onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="作業金幣結算">
         <div style={styles.head}>
-          <h3 style={styles.title}>📒 <TitleText text="作業金幣結算" /></h3>
+          <h3 style={styles.title}><PixelIcon e="📒" /> <TitleText text="作業金幣結算" /></h3>
           <button className="pixel-btn btn-gray" style={styles.smallBtn} onClick={onClose}><TitleText text="關閉" /></button>
         </div>
 
@@ -173,7 +174,7 @@ const HomeworkSettle = ({ students, onClose }) => {
         {/* 座號設定：結算靠座號對上作業系統 */}
         <div className="pixel-box" style={styles.section}>
           <button className="pixel-btn btn-ghost" style={styles.smallBtn} onClick={() => setShowSeats(v => !v)} aria-expanded={showSeats}>
-            🪪 <TitleText text="座號設定" />（{students.filter(s => parseSeat(s.seatNo)).length} / {students.length} 人已設定）{showSeats ? ' ▲' : ' ▼'}
+            <PixelIcon e="🪪" /> <TitleText text="座號設定" />（{students.filter(s => parseSeat(s.seatNo)).length} / {students.length} 人已設定）{showSeats ? ' ▲' : ' ▼'}
           </button>
           {showSeats && (
             <div style={styles.seatGrid}>
@@ -200,18 +201,18 @@ const HomeworkSettle = ({ students, onClose }) => {
           )}
         </div>
 
-        {stage === 'checking' && <p>⏳ 檢查班級管理系統的登入狀態…</p>}
-        {stage === 'loading' && <p>⏳ 讀取作業資料中…</p>}
+        {stage === 'checking' && <p><PixelIcon e="⏳" /> 檢查班級管理系統的登入狀態…</p>}
+        {stage === 'loading' && <p><PixelIcon e="⏳" /> 讀取作業資料中…</p>}
         {stage === 'signin' && (
           <div style={styles.section}>
             <p style={{ margin: '0 0 10px' }}>第一次使用要登入班級管理系統（用平常登入班級管理系統的 Google 帳號），之後這台電腦會記住。</p>
-            <button className="pixel-btn btn-blue" style={styles.bigBtn} onClick={signIn}>🔗 <TitleText text="連接作業系統" /></button>
+            <button className="pixel-btn btn-blue" style={styles.bigBtn} onClick={signIn}><PixelIcon e="🔗" /> <TitleText text="連接作業系統" /></button>
           </div>
         )}
         {error && <div role="alert" style={styles.error}>{error}</div>}
         {stage === 'error' && (
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            {hwUser && <button className="pixel-btn btn-blue" style={styles.smallBtn} onClick={() => loadAll(hwUser)}>🔄 <TitleText text="重新讀取" /></button>}
+            {hwUser && <button className="pixel-btn btn-blue" style={styles.smallBtn} onClick={() => loadAll(hwUser)}><PixelIcon e="🔄" /> <TitleText text="重新讀取" /></button>}
             <button className="pixel-btn btn-ghost" style={styles.smallBtn} onClick={switchAccount}><TitleText text="換帳號" /></button>
           </div>
         )}
@@ -221,28 +222,28 @@ const HomeworkSettle = ({ students, onClose }) => {
             <div style={styles.statusLine}>
               <span>已連接：{hwUser?.email}・作業 {plan.tasks.length} 項・{plan.studentCount} 個座號</span>
               <span style={{ display: 'flex', gap: 8 }}>
-                <button className="pixel-btn btn-ghost" style={styles.smallBtn} onClick={() => { setResult(null); loadAll(hwUser); }}>🔄 <TitleText text="重新讀取" /></button>
+                <button className="pixel-btn btn-ghost" style={styles.smallBtn} onClick={() => { setResult(null); loadAll(hwUser); }}><PixelIcon e="🔄" /> <TitleText text="重新讀取" /></button>
                 <button className="pixel-btn btn-ghost" style={styles.smallBtn} onClick={switchAccount}><TitleText text="換帳號" /></button>
               </span>
             </div>
 
             {(plan.noSeat.length > 0 || plan.duplicates.length > 0 || plan.outOfRange.length > 0 || plan.unmatchedSeats.length > 0) && (
               <div className="pixel-box" style={styles.warn}>
-                {plan.duplicates.length > 0 && <div>⚠️ 座號重複，這些人這次不發：{plan.duplicates.map(d => `${d.seat} 號（${d.students.map(s => s.name).join('、')}）`).join('；')}</div>}
-                {plan.noSeat.length > 0 && <div>⚠️ 還沒設座號，這次不發：{plan.noSeat.map(s => s.name || s.email).join('、')}</div>}
-                {plan.outOfRange.length > 0 && <div>⚠️ 座號超過作業系統的人數（{plan.studentCount}）：{plan.outOfRange.map(o => `${o.student.name} ${o.seat} 號`).join('、')}</div>}
+                {plan.duplicates.length > 0 && <div><PixelIcon e="⚠️" /> 座號重複，這些人這次不發：{plan.duplicates.map(d => `${d.seat} 號（${d.students.map(s => s.name).join('、')}）`).join('；')}</div>}
+                {plan.noSeat.length > 0 && <div><PixelIcon e="⚠️" /> 還沒設座號，這次不發：{plan.noSeat.map(s => s.name || s.email).join('、')}</div>}
+                {plan.outOfRange.length > 0 && <div><PixelIcon e="⚠️" /> 座號超過作業系統的人數（{plan.studentCount}）：{plan.outOfRange.map(o => `${o.student.name} ${o.seat} 號`).join('、')}</div>}
                 {plan.unmatchedSeats.length > 0 && <div>ℹ️ 作業系統的這些座號沒有對應的帳號：{plan.unmatchedSeats.join('、')}</div>}
               </div>
             )}
 
             {result && (
               <div role="status" className="pixel-box" style={styles.done}>
-                ✅ 發放完成：{result.people} 位學生，加 {result.added} 金幣{result.removed ? `、扣回 ${result.removed} 金幣` : ''}。學生下次打開主頁會看到提示。
+                <PixelIcon e="✅" /> 發放完成：{result.people} 位學生，加 {result.added} 金幣{result.removed ? `、扣回 ${result.removed} 金幣` : ''}。學生下次打開主頁會看到提示。
               </div>
             )}
 
             {plan.rows.length === 0 ? (
-              <p style={{ fontSize: '1.2rem' }}>🎉 目前沒有要發或要扣的金幣，都結算過了。</p>
+              <p style={{ fontSize: '1.2rem' }}><PixelIcon e="🎉" /> 目前沒有要發或要扣的金幣，都結算過了。</p>
             ) : (
               <>
                 <p style={{ fontSize: '1.2rem', margin: '12px 0' }}>
@@ -273,7 +274,7 @@ const HomeworkSettle = ({ students, onClose }) => {
                   </table>
                 </div>
                 <button className="pixel-btn btn-green" style={{ ...styles.bigBtn, marginTop: 16 }} onClick={confirmPay} disabled={paying}>
-                  {paying ? <>⏳ <TitleText text="發放中..." /></> : <>✅ <TitleText text="確認發放" /></>}
+                  {paying ? <><PixelIcon e="⏳" /> <TitleText text="發放中..." /></> : <><PixelIcon e="✅" /> <TitleText text="確認發放" /></>}
                 </button>
               </>
             )}
