@@ -1,9 +1,14 @@
 # 搶答對抗：Firestore 規則
 
-Firestore 規則是在 Firebase 後台管理的。專案根目錄的 [`firestore.rules`](../firestore.rules) 是**完整版規則**：
-後台原本的規則一字不改，只在最後加上搶答對抗用的 `battles` 區塊（已用 `firebase deploy --dry-run` 確認可以編譯）。
+Firestore 規則以專案根目錄的 [`firestore.rules`](../firestore.rules) 為準（**完整版規則**），2026-12-01 起改用指令發布：
 
-## 怎麼貼
+```bash
+firebase deploy --only firestore:rules
+```
+
+發布會整份取代後台的規則，所以**不要再直接在 Firebase 後台修改規則**；要改請改這個檔案再發布。
+
+## 手動貼上（備用）
 
 1. 打開 Firebase 後台 → Firestore Database → **規則**。
 2. 點進編輯器，全選（Mac：⌘A）後刪除。
