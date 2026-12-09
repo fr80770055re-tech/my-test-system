@@ -472,7 +472,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
           <span style={styles.gameIcon}><PixelIcon e="📖" /></span><TitleText text="識字修練場" />
         </button>
         <button className="pixel-btn btn-yellow" style={styles.gameBtn} onClick={() => setShowMathGame(true)}>
-          <span style={styles.gameIcon}><PixelIcon e="🧮" /></span><TitleText text="九九乘法道場" />
+          <span style={styles.gameIcon}><PixelIcon e="🧮" /></span><TitleText text="乘法打怪" />
         </button>
       </div>
     </div>

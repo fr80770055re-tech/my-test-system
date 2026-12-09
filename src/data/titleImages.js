@@ -160,6 +160,12 @@ import t155 from '../assets/titles/btn_paying.png';
 import t156 from '../assets/titles/btn_confirm_pay.png';
 import t157 from '../assets/titles/btn_ok.png';
 import t158 from '../assets/titles/fx_zone.png';
+import t159 from '../assets/titles/math_rpg.png';
+import t160 from '../assets/titles/math_basic.png';
+import t161 from '../assets/titles/math_advanced.png';
+import t162 from '../assets/titles/boss_down.png';
+import t163 from '../assets/titles/hero_down.png';
+import t164 from '../assets/titles/change_level.png';
 
 // 文字 → { src, ratio }（ratio = 寬 / 高，用來決定圖片在畫面上的寬度）
 export const TITLE_IMAGES = {
@@ -322,4 +328,10 @@ export const TITLE_IMAGES = {
   "確認發放": { src: t156, ratio: 3.938 },
   "知道了": { src: t157, ratio: 2.688 },
   "炫彩區": { src: t158, ratio: 2.823 },
+  "乘法打怪": { src: t159, ratio: 3.865 },
+  "九九乘法": { src: t160, ratio: 3.885 },
+  "進階乘法": { src: t161, ratio: 3.896 },
+  "打倒魔王了！": { src: t162, ratio: 5.542 },
+  "勇者倒下了": { src: t163, ratio: 4.615 },
+  "換關卡": { src: t164, ratio: 2.844 },
 };

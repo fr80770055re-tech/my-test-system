@@ -1,110 +1,102 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import TitleText from './TitleText';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, updateDoc, increment } from 'firebase/firestore';
 import { db } from '../firebase';
-import moneyIconImg from '../assets/money.png';
 import PixelIcon from './PixelIcon';
+import MonsterArena from './MonsterArena';
+import GiftBox from './GiftBox';
+import { avatarOf } from '../utils/battle';
+import { planStages, newFight, fightHit, fightMiss, fightNext, rollGift } from '../utils/monsterBattle';
+import { MATH_LEVELS, makeMultiplication } from '../utils/multiplication';
+import { pickMonsters } from '../data/monsters';
+import { useIsMobile } from '../hooks/useIsMobile';
+
+// =========================================================================
+// 🌟 乘法打怪：答對勇者攻擊、答錯怪物攻擊扣一顆愛心；三隻小怪＋一隻王，共要答對 20 題
+// 不限時，慢慢想也沒關係；打倒王就開禮包（1～30 金幣），愛心歸零就輸了、沒有禮包
+// =========================================================================
+const ROUND_CORRECT = 20;
+const HIT_DELAY = 650;     // 答對：看完攻擊動畫再出下一題
+const MISS_DELAY = 1300;   // 答錯：多停一下，讓孩子看清楚正確答案
+const NEXT_DELAY = 900;    // 打倒一隻：等牠倒下再換下一隻
 
 const MathGame = ({ user, userData, onBack }) => {
-  const [gameState, setGameState] = useState('menu'); // 'menu', 'playing', 'result'
-  const [timeLimit, setTimeLimit] = useState(60);
-  const [timeLeft, setTimeLeft] = useState(0);
-  const [score, setScore] = useState(0);
-  
+  const isMobile = useIsMobile();
+  const [gameState, setGameState] = useState('menu'); // 'menu' | 'playing' | 'result'
+  const [levelKey, setLevelKey] = useState('basic');
+  const [fight, setFight] = useState(null);
   const [currentQ, setCurrentQ] = useState(null);
-  const [earnedCoins, setEarnedCoins] = useState(0);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [picked, setPicked] = useState(null); // 剛點的選項：動畫播放中鎖住按鈕、標出對錯
+  const [correctCount, setCorrectCount] = useState(0);
+  const [result, setResult] = useState(null); // { won, gift }
+  const [saveError, setSaveError] = useState(false);
+  const timers = useRef([]);
+  const sizes = useRef([]);
 
-  // 用來儲存計時器，方便隨時清除
-  const timerRef = useRef(null);
+  const later = (fn, ms) => { timers.current.push(setTimeout(fn, ms)); };
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
-  // 🎲 隨機產生九九乘法題目與選項
-  const generateQuestion = () => {
-    const a = Math.floor(Math.random() * 8) + 2; // 2 ~ 9
-    const b = Math.floor(Math.random() * 8) + 2; // 2 ~ 9
-    const answer = a * b;
-
-    // 產生三個誘答選項 (包含常見的加減錯誤或鄰近乘法)
-    let options = [answer];
-    const distractors = [
-      (a + 1) * b, a * (b + 1), (a - 1) * b || a, a * (b - 1) || b,
-      answer + 10, answer - 10, answer + 2, answer - 2
-    ];
-
-    while (options.length < 4) {
-      const randomDistractor = distractors[Math.floor(Math.random() * distractors.length)];
-      if (!options.includes(randomDistractor) && randomDistractor > 0) {
-        options.push(randomDistractor);
-      }
-    }
-
-    setCurrentQ({
-      text: `${a} × ${b} = ?`,
-      answer: answer,
-      options: options.sort(() => Math.random() - 0.5) // 打亂選項
-    });
-  };
-
-  const startGame = (seconds) => {
-    setTimeLimit(seconds);
-    setTimeLeft(seconds);
-    setScore(0);
-    generateQuestion();
+  const startGame = (key) => {
+    timers.current.forEach(clearTimeout);
+    sizes.current = planStages(ROUND_CORRECT);
+    setLevelKey(key);
+    setFight(newFight(pickMonsters(sizes.current.length - 1), sizes.current[0]));
+    setCurrentQ(makeMultiplication(key));
+    setPicked(null);
+    setCorrectCount(0);
+    setResult(null);
+    setSaveError(false);
     setGameState('playing');
   };
 
-  // ⏱️ 計時器邏輯
-  useEffect(() => {
-    if (gameState === 'playing' && timeLeft > 0) {
-      timerRef.current = setInterval(() => {
-        setTimeLeft((prev) => prev - 1);
-      }, 1000);
-    } else if (timeLeft === 0 && gameState === 'playing') {
-      endGame();
-    }
-    return () => clearInterval(timerRef.current);
-  }, [gameState, timeLeft]);
-
-  // 處理作答 (答對加一分，答錯倒扣一分，避免亂點蒙混過關)
-  const handleAnswer = (selected) => {
-    if (selected === currentQ.answer) {
-      setScore((prev) => prev + 1);
-    } else {
-      setScore((prev) => Math.max(0, prev - 1));
-    }
-    generateQuestion(); // 無論對錯，立刻換題保持節奏
-  };
-
-  // 結算與發放金幣
-  const endGame = async () => {
-    clearInterval(timerRef.current);
+  const finish = async (won) => {
+    const gift = won ? rollGift() : 0;
+    setResult({ won, gift });
     setGameState('result');
-    setIsSubmitting(true);
-
-    let coins = 0;
-    // 🎁 依照我們設定的獎賞級距計算
-    if (timeLimit === 60) {
-      if (score >= 30) coins = 5;
-      else if (score >= 20) coins = 3;
-      else if (score >= 10) coins = 1;
-    } else if (timeLimit === 120) {
-      if (score >= 60) coins = 10;
-      else if (score >= 40) coins = 6;
-      else if (score >= 20) coins = 2;
-    }
-
-    setEarnedCoins(coins);
-
-    if (coins > 0) {
+    if (gift > 0) {
       try {
-        const newCoins = (userData.coins || 0) + coins;
-        await updateDoc(doc(db, "users", user.uid), { coins: newCoins });
-        userData.coins = newCoins; // 即時更新畫面狀態
+        await updateDoc(doc(db, "users", user.uid), { coins: increment(gift) });
       } catch (error) {
-        console.error("金幣發放失敗", error);
+        console.error("禮包金幣發放失敗", error);
+        setSaveError(true);
       }
     }
-    setIsSubmitting(false);
+  };
+
+  const handleAnswer = (selected) => {
+    if (picked !== null || !fight || fight.status !== 'fight') return;
+    const correct = selected === currentQ.answer;
+    const next = correct ? fightHit(fight) : fightMiss(fight);
+    setPicked(selected);
+    setFight(next);
+    if (correct) setCorrectCount(c => c + 1);
+
+    later(() => {
+      setPicked(null);
+      if (next.status === 'lost' || next.status === 'won') {
+        later(() => finish(next.status === 'won'), next.status === 'won' ? NEXT_DELAY : 300);
+        return;
+      }
+      setCurrentQ(q => makeMultiplication(levelKey, Math.random, q.text));
+      if (next.status === 'cleared') {
+        later(() => setFight(f => fightNext(f, sizes.current[f.stage + 1])), NEXT_DELAY - HIT_DELAY + 200);
+      }
+    }, correct ? HIT_DELAY : MISS_DELAY);
+  };
+
+  const monster = fight?.monsters[fight.stage];
+  const banner = !fight ? null
+    : fight.status === 'won' ? `打倒${monster.name}了！`
+    : fight.status === 'lost' ? '勇者倒下了…'
+    : fight.status === 'cleared' ? `打倒${monster.name}！`
+    : fight.fx === 'enter' && fight.stage > 0 ? (monster.boss ? `${monster.name}出現了！` : null)
+    : null;
+
+  const optionStyle = (opt) => {
+    if (picked === null) return styles.optionBtnNum;
+    if (opt === currentQ.answer) return { ...styles.optionBtnNum, ...styles.optionRight };
+    if (opt === picked) return { ...styles.optionBtnNum, ...styles.optionWrong };
+    return { ...styles.optionBtnNum, opacity: 0.5 };
   };
 
   return (
@@ -112,40 +104,44 @@ const MathGame = ({ user, userData, onBack }) => {
       {/* --- 選單畫面 --- */}
       {gameState === 'menu' && (
         <div className="pixel-card" style={styles.card}>
-          <h2 style={styles.title}><PixelIcon e="🧮" /> <TitleText text="九九乘法道場" /></h2>
-          <p style={styles.desc}>挑戰你的直覺反射！在時間內答對越多題，獲得的金幣越多！</p>
-          
+          <h2 style={styles.title}><PixelIcon e="🧮" /> <TitleText text="乘法打怪" /></h2>
+          <p style={styles.desc}>答對就攻擊怪物，答錯會被怪物打，扣一顆愛心！打倒三隻小怪和最後的王，就能打開禮包（1～30 金幣）。不限時，慢慢想！</p>
+
           <div style={styles.btnGroup}>
-            <button className="pixel-btn btn-blue" style={styles.actionBtn} onClick={() => startGame(60)}>
-              <PixelIcon e="⏱️" /> <TitleText text="60秒 極速挑戰" /> <br/><span style={{fontSize:'1.1rem', color:'#dcdfdc'}}><TitleText text="(最高獎勵 5 金幣)" /></span>
-            </button>
-            <button className="pixel-btn btn-green" style={styles.actionBtn} onClick={() => startGame(120)}>
-              <PixelIcon e="⏱️" /> <TitleText text="120秒 耐力挑戰" /> <br/><span style={{fontSize:'1.1rem', color:'#dcdfdc'}}><TitleText text="(最高獎勵 10 金幣)" /></span>
-            </button>
+            {Object.entries(MATH_LEVELS).map(([key, level]) => (
+              <button key={key} className={`pixel-btn ${key === 'basic' ? 'btn-blue' : 'btn-green'}`} style={styles.actionBtn} onClick={() => startGame(key)}>
+                <PixelIcon e="⚔️" /> <TitleText text={level.name} />
+                <br /><span style={styles.levelDesc}>{level.desc}</span>
+              </button>
+            ))}
           </div>
           <button className="pixel-btn btn-gray" style={{...styles.actionBtn, marginTop: '30px'}} onClick={onBack}><PixelIcon e="⬅" /> <TitleText text="返回主頁" /></button>
         </div>
       )}
 
-      {/* --- 遊戲畫面 --- */}
-      {gameState === 'playing' && currentQ && (
-        <div className="pixel-card" style={styles.card}>
+      {/* --- 戰鬥畫面 --- */}
+      {gameState === 'playing' && fight && currentQ && (
+        <div className="pixel-card" style={isMobile ? styles.cardMobile : styles.card}>
           <div style={styles.headerInfo}>
-            <div style={styles.timerBox}>
-              <PixelIcon e="⏳" /> 剩餘時間: <span style={{color: timeLeft <= 10 ? '#c0392b' : '#4a4a4a'}}>{timeLeft}</span> 秒
-            </div>
-            <div style={styles.scoreBox}>
-              <PixelIcon e="✅" /> 答對: {score} 題
-            </div>
+            <span><TitleText text={MATH_LEVELS[levelKey].name} /></span>
+            <span style={styles.countBox}>答對 {correctCount} / {ROUND_CORRECT}</span>
           </div>
+
+          <MonsterArena fight={fight} hero={avatarOf(userData)} banner={banner} compact={isMobile} />
 
           <div className="pixel-box" style={styles.questionDisplay}>
             {currentQ.text}
           </div>
 
           <div style={styles.optionsGrid}>
-            {currentQ.options.map((opt, idx) => (
-              <button key={idx} className="pixel-btn btn-blue" style={styles.optionBtnNum} onClick={() => handleAnswer(opt)}>
+            {currentQ.options.map((opt) => (
+              <button
+                key={`${currentQ.text}-${opt}`}
+                className="pixel-btn btn-blue"
+                style={optionStyle(opt)}
+                disabled={picked !== null || fight.status !== 'fight'}
+                onClick={() => handleAnswer(opt)}
+              >
                 {opt}
               </button>
             ))}
@@ -154,29 +150,31 @@ const MathGame = ({ user, userData, onBack }) => {
       )}
 
       {/* --- 結算畫面 --- */}
-      {gameState === 'result' && (
+      {gameState === 'result' && result && (
         <div className="pixel-card" style={styles.card}>
-          <h2 style={styles.title}><TitleText text="結算報告" /></h2>
-          <div className="pixel-box" style={styles.resultBox}>
-            挑戰時間：{timeLimit} 秒 <br/>
-            答對題數：<span style={{fontSize:'2.5rem', fontWeight:'bold', color:'#8ca279'}}>{score}</span> 題
-            
-            <div style={{marginTop: '20px'}}>
-              {earnedCoins > 0 ? (
-                <div style={{color: '#d6b75a', fontSize: '1.5rem', fontWeight: 'bold'}}>
-                  <PixelIcon e="🎉" /> 恭喜！獲得 <img src={moneyIconImg} alt="money" style={styles.moneyIcon} /> {earnedCoins} 金幣！
-                </div>
-              ) : (
-                <div style={{color: '#b97a7a', fontSize: '1.3rem'}}>
-                  <PixelIcon e="😢" /> 加油！下次答對更多題就能拿到獎勵囉！
-                </div>
-              )}
-            </div>
-          </div>
-          
+          {result.won ? (
+            <>
+              <h2 style={styles.title}><PixelIcon e="🎉" /> <TitleText text="打倒魔王了！" /></h2>
+              <div className="pixel-box" style={styles.resultBox}>
+                剩下 {fight.hearts} 顆愛心，打倒了王！
+                <GiftBox coins={result.gift} />
+                {saveError && <div style={styles.error}>網路不穩，金幣可能沒有存到，請告訴老師。</div>}
+              </div>
+            </>
+          ) : (
+            <>
+              <h2 style={styles.title}><PixelIcon e="😵" /> <TitleText text="勇者倒下了" /></h2>
+              <div className="pixel-box" style={styles.resultBox}>
+                這次答對 {correctCount} 題，打到第 {fight.stage + 1} 隻怪物。<br />
+                再練一次，下次一定打得倒王！
+              </div>
+            </>
+          )}
+
           <div style={styles.btnGroup}>
-            <button className="pixel-btn btn-blue" style={styles.actionBtn} onClick={() => setGameState('menu')} disabled={isSubmitting}><TitleText text="再次挑戰" /></button>
-            <button className="pixel-btn btn-gray" style={styles.actionBtn} onClick={onBack} disabled={isSubmitting}><TitleText text="回首頁" /></button>
+            <button className="pixel-btn btn-blue" style={styles.actionBtn} onClick={() => startGame(levelKey)}><TitleText text="再次挑戰" /></button>
+            <button className="pixel-btn btn-paper" style={styles.actionBtn} onClick={() => setGameState('menu')}><TitleText text="換關卡" /></button>
+            <button className="pixel-btn btn-gray" style={styles.actionBtn} onClick={onBack}><TitleText text="回首頁" /></button>
           </div>
         </div>
       )}
@@ -192,17 +190,20 @@ const styles = {
   btnGroup: { display: 'flex', flexDirection: 'column', gap: '15px' },
   actionBtn: { padding: '15px', fontSize: '1.5rem', width: '100%' },
   
-  headerInfo: { display: 'flex', justifyContent: 'space-between', gap: '10px', fontSize: 'clamp(1rem, 4.2vw, 1.5rem)', fontWeight: 'bold', marginBottom: '20px' },
-  timerBox: { padding: '10px', whiteSpace: 'nowrap', backgroundColor: '#e8e8e8', border: '4px solid #4a4a4a' },
-  scoreBox: { padding: '10px', whiteSpace: 'nowrap', backgroundColor: '#e8e8e8', border: '4px solid #4a4a4a', color: '#8ca279' },
+  cardMobile: { padding: '14px', textAlign: 'center', backgroundColor: '#f2efeb' },
+  levelDesc: { fontSize: '1.05rem', color: '#f2efeb' },
+  headerInfo: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', fontSize: 'clamp(1rem, 4.2vw, 1.4rem)', fontWeight: 'bold', marginBottom: '10px' },
+  countBox: { padding: '4px 10px', whiteSpace: 'nowrap', backgroundColor: '#e8e8e8', border: '4px solid #4a4a4a', color: '#8ca279' },
   
-  questionDisplay: { fontSize: 'clamp(2rem, 10vw, 6rem)', whiteSpace: 'nowrap', fontWeight: 'bold', color: '#2c3e50', padding: '40px 0', margin: '20px 0', backgroundColor: '#fff', border: '8px solid #4a4a4a' },
+  questionDisplay: { fontSize: 'clamp(2rem, 10vw, 4.5rem)', whiteSpace: 'nowrap', fontWeight: 'bold', color: '#2c3e50', padding: '18px 0', margin: '10px 0', backgroundColor: '#fff', border: '8px solid #4a4a4a' },
   
-  optionsGrid: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginTop: '20px' },
-  optionBtnNum: { fontSize: 'clamp(2rem, 9vw, 3.5rem)', padding: '20px 0', fontFamily: 'Arial, sans-serif' }, 
+  optionsGrid: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginTop: '14px' },
+  optionBtnNum: { fontSize: 'clamp(2rem, 9vw, 3.2rem)', padding: '14px 0', fontFamily: 'Arial, sans-serif' },
+  optionRight: { backgroundColor: '#8ca279', color: '#fff', opacity: 1 },
+  optionWrong: { backgroundColor: '#c0392b', color: '#fff', opacity: 1 },
+  error: { color: '#c0392b', fontSize: '1.05rem', marginTop: '8px' },
   
   resultBox: { padding: '30px', backgroundColor: '#e8e8e8', margin: '20px 0', fontSize: '1.4rem', color: '#4a4a4a', lineHeight: '1.8' },
-  moneyIcon: { height: '30px', objectFit: 'contain', verticalAlign: 'middle' },
 };
 
 export default MathGame;

@@ -353,3 +353,70 @@ summary:focus-visible {
   .fx-rainbow > .fx-img { filter: hue-rotate(150deg) saturate(1.5); }
   .fx-gold > .fx-img { filter: drop-shadow(0 0 4px #ffc400); }
 }
+
+/* 15. 打怪模式（MonsterArena.jsx、GiftBox.jsx）：一格一格的像素動作 */
+@keyframes mb-hero-attack {
+  0%, 100% { transform: translateX(0); }
+  40% { transform: translateX(28px); }
+}
+.mb-hero-attack { animation: mb-hero-attack 0.4s steps(4) both; }
+@keyframes mb-hero-hurt {
+  0%, 100% { transform: translateX(0); filter: none; }
+  20%, 60% { transform: translateX(-6px); filter: brightness(1.6) sepia(1) hue-rotate(-50deg) saturate(4); }
+  40%, 80% { transform: translateX(6px); filter: none; }
+}
+.mb-hero-hurt { animation: mb-hero-hurt 0.5s steps(5) both; }
+@keyframes mb-monster-hurt {
+  0%, 100% { transform: translateX(0); opacity: 1; }
+  25%, 75% { transform: translateX(6px); opacity: 0.3; }
+  50% { transform: translateX(-6px); opacity: 1; }
+}
+.mb-monster-hurt { animation: mb-monster-hurt 0.45s 0.15s steps(4) both; }
+@keyframes mb-monster-attack {
+  0%, 100% { transform: translateX(0); }
+  40% { transform: translateX(-34px); }
+}
+.mb-monster-attack { animation: mb-monster-attack 0.4s steps(4) both; }
+@keyframes mb-monster-enter {
+  from { transform: translateX(80px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+.mb-monster-enter { animation: mb-monster-enter 0.4s steps(5) both; }
+@keyframes mb-monster-defeat {
+  0% { transform: translateY(0) rotate(0); opacity: 1; }
+  30% { transform: translateY(-10px) rotate(-10deg); opacity: 1; }
+  100% { transform: translateY(30px) rotate(20deg); opacity: 0; }
+}
+.mb-monster-defeat { animation: mb-monster-defeat 0.7s 0.15s steps(6) both; }
+@keyframes mb-monster-flee {
+  to { transform: translateX(160px); opacity: 0; }
+}
+.mb-monster-flee { animation: mb-monster-flee 0.6s steps(6) both; }
+@keyframes mb-shuriken {
+  from { transform: translateX(0) rotate(0); opacity: 1; }
+  to { transform: translateX(min(42vw, 260px)) rotate(720deg); opacity: 0; }
+}
+.mb-shuriken { animation: mb-shuriken 0.4s steps(6) both; }
+@keyframes mb-thunder {
+  0%, 50% { opacity: 1; transform: translateY(-10px); }
+  25%, 75% { opacity: 0.3; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(0); }
+}
+.mb-thunder { animation: mb-thunder 0.5s steps(4) both; }
+@keyframes mb-heart-lost {
+  0%, 50% { transform: scale(1.4); }
+  100% { transform: scale(1); }
+}
+.mb-heart-lost { animation: mb-heart-lost 0.5s steps(3) both; }
+@keyframes gift-wobble {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-8deg); }
+  75% { transform: rotate(8deg); }
+}
+.gift-wobble { animation: gift-wobble 0.8s steps(4) infinite; }
+@keyframes gift-open {
+  0% { transform: scale(0.3) translateY(20px); opacity: 0; }
+  60% { transform: scale(1.2) translateY(-8px); opacity: 1; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+.gift-open { animation: gift-open 0.5s steps(5) both; }
