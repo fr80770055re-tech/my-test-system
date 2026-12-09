@@ -21,14 +21,15 @@ export const newFight = (monsters, firstHp) => ({
 
 const isLastStage = (f) => f.stage === f.monsters.length - 1;
 
-export const fightHit = (f) => {
-  const hp = f.hp - 1;
-  return { ...f, hp, fx: 'hit', fxKey: f.fxKey + 1, status: hp > 0 ? 'fight' : isLastStage(f) ? 'won' : 'cleared' };
+// damage 2 = 速度爆擊（crit 讓畫面顯示「爆擊！」）
+export const fightHit = (f, damage = 1) => {
+  const hp = Math.max(0, f.hp - damage);
+  return { ...f, hp, crit: damage > 1, fx: 'hit', fxKey: f.fxKey + 1, status: hp > 0 ? 'fight' : isLastStage(f) ? 'won' : 'cleared' };
 };
 
 export const fightMiss = (f) => {
   const hearts = f.hearts - 1;
-  return { ...f, hearts, fx: 'miss', fxKey: f.fxKey + 1, status: hearts > 0 ? 'fight' : 'lost' };
+  return { ...f, hearts, crit: false, fx: 'miss', fxKey: f.fxKey + 1, status: hearts > 0 ? 'fight' : 'lost' };
 };
 
 // 識字量的小怪：分到的字都答完了但還有血（有字答錯被帶去王那裡），小怪逃走

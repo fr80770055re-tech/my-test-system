@@ -31,11 +31,12 @@ service cloud.firestore {
         && (request.resource.data.get('coins', 0) == 0 || isValidMigration()));
 
       // 學生只能改遊戲欄位；金幣不可為負，單次最多增加 1000
+      // mathFacts／speed：乘法打怪的每題對錯秒數、自己的平均答題速度（精熟追蹤、速度爆擊用）
       // 作業金幣提示 hwNotice 由老師寫入，學生只能把它清掉（看過了）
       allow update: if isTeacher() || (signedIn()
         && userId == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['coins', 'owned_items', 'equipped', 'last_quiz_time', 'stats', 'vocab', 'badges', 'hwNotice'])
+             .hasOnly(['coins', 'owned_items', 'equipped', 'last_quiz_time', 'stats', 'vocab', 'badges', 'hwNotice', 'mathFacts', 'speed'])
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['hwNotice'])
             || !('hwNotice' in request.resource.data))
         && request.resource.data.get('coins', 0) is number

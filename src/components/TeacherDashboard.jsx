@@ -14,6 +14,7 @@ import { BATTLE_ICONS } from '../data/battleIcons';
 import { SHOP_ITEMS, DEFAULT_BASE_URL, moneyIconImg, getAccessoryLayerStyle, getItemEffect } from '../data/shopItems';
 import ItemImage from './ItemImage';
 import PixelIcon from './PixelIcon';
+import MathHardFacts from './MathHardFacts';
 
 // =========================================================================
 // 🌟 2. 音效合成器
@@ -225,6 +226,7 @@ const TeacherDashboard = ({ user }) => {
   // --- 分析狀態 ---
   const [analyticsData, setAnalyticsData] = useState([]);
   const [studentAnalytics, setStudentAnalytics] = useState([]);
+  const [mathUsers, setMathUsers] = useState([]); // 🧮 乘法打怪精熟紀錄（每個學生的 mathFacts）
   const [sessionRecords, setSessionRecords] = useState([]); // 🌟 新增：每次測驗的場次紀錄（初測/最終分數）
   const [analyticsFilterSubject, setAnalyticsFilterSubject] = useState('全部'); // 🌟 新增：數據分析的科目篩選
   const [analyticsFilterUnit, setAnalyticsFilterUnit] = useState('全部'); // 🌟 新增：數據分析的單元篩選
@@ -583,6 +585,7 @@ const TeacherDashboard = ({ user }) => {
       const usersSnap = await getDocs(collection(db, "users"));
       const userMap = {};
       usersSnap.forEach(doc => { userMap[doc.id] = doc.data().name || doc.data().displayName || '未命名'; });
+      setMathUsers(usersSnap.docs.map(d => ({ email: d.data().email, mathFacts: d.data().mathFacts })).filter(u => u.mathFacts));
 
       const logsSnapshot = await getDocs(collection(db, "quiz_logs"));
       const stats = {};     
@@ -1326,6 +1329,8 @@ const TeacherDashboard = ({ user }) => {
               </tbody>
             </table>
           </div>
+
+          <MathHardFacts users={mathUsers} styles={styles} />
         </div>
       )}
 

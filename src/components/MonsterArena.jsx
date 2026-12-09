@@ -47,6 +47,12 @@ const MonsterArena = ({ fight, hero, banner, compact = false }) => {
         </div>
 
         {fight.fx === 'hit' && <img key={`s-${fight.fxKey}`} src={shurikenImg} alt="" className="mb-shuriken" style={styles.shuriken} />}
+        {fight.fx === 'hit' && fight.crit && (
+          <>
+            <img key={`s2-${fight.fxKey}`} src={shurikenImg} alt="" className="mb-shuriken mb-shuriken-2" style={{ ...styles.shuriken, bottom: '62%' }} />
+            <div key={`c-${fight.fxKey}`} className="mb-crit" style={styles.crit}>爆擊！</div>
+          </>
+        )}
         {fight.fx === 'miss' && <img key={`t-${fight.fxKey}`} src={thunderImg} alt="" className="mb-thunder" style={styles.thunder} />}
 
         <div style={styles.monsterCol}>
@@ -89,6 +95,7 @@ const styles = {
   monster: { objectFit: 'contain', imageRendering: 'pixelated' },
   shuriken: { position: 'absolute', left: '22%', bottom: '40%', width: '30px', height: 'auto', imageRendering: 'pixelated', zIndex: 3, pointerEvents: 'none' },
   thunder: { position: 'absolute', left: '6%', top: '0', width: '44px', height: 'auto', imageRendering: 'pixelated', zIndex: 3, pointerEvents: 'none' },
+  crit: { position: 'absolute', left: '50%', top: '18%', zIndex: 5, padding: '2px 10px', fontSize: '1.5rem', fontWeight: 'bold', color: '#fff', backgroundColor: '#e67e22', border: '3px solid #4a4a4a', whiteSpace: 'nowrap', pointerEvents: 'none' },
   banner: { position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', zIndex: 4, padding: '8px 16px', fontSize: '1.2rem', fontWeight: 'bold', whiteSpace: 'nowrap', backgroundColor: '#fffbe6' },
 };
 

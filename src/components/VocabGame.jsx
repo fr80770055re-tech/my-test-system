@@ -18,6 +18,7 @@ import GiftBox from './GiftBox';
 import { avatarOf } from '../utils/battle';
 import { planStages, newFight, fightHit, fightMiss, fightFlee, fightNext, rollGift } from '../utils/monsterBattle';
 import { pickMonsters } from '../data/monsters';
+import { CRIT_DAMAGE, isCrit, nowMs, updateSpeed } from '../utils/mathFacts';
 
 // 🌟 打怪節奏：答對看完攻擊再出下一題；答錯多停一下，讓孩子看清楚正確答案
 const HIT_DELAY = 650;
@@ -147,6 +148,9 @@ const VocabGame = ({ user, userData, onBack }) => {
   const firstType = useRef({});                 // 每個字第一次作答的題型（部件花瓣徽章用）
   const timers = useRef([]);
   const levelKeyRef = useRef(null);
+  const qStart = useRef(0);                     // 這題什麼時候可以作答（算秒數）
+  const speedRef = useRef(null);                // 自己的平均答對速度，比平均快就爆擊
+  const critCount = useRef(0);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedLevel, setSelectedLevel] = useState(null);
@@ -239,6 +243,8 @@ const VocabGame = ({ user, userData, onBack }) => {
     battlePlan.current = { stageWords, toBoss: [] };
     firstTry.current = {};
     firstType.current = {};
+    speedRef.current = userData.speed?.vocab || null;
+    critCount.current = 0;
     const first = sizes.length === 1 ? shuffle(stageWords[0]) : stageWords[0];
     setFight(newFight(pickMonsters(sizes.length - 1), first.length));
     setQueue(first);
@@ -261,6 +267,10 @@ const VocabGame = ({ user, userData, onBack }) => {
     if (picked !== null || !fight || fight.status !== 'fight') return;
     const c = q.targetWord;
     const correct = selected === q.answer;
+    const ms = nowMs() - qStart.current;
+    const crit = correct && isCrit(speedRef.current, ms, 'vocab');
+    if (correct) speedRef.current = updateSpeed(speedRef.current, ms);
+    if (crit) critCount.current += 1;
     if (firstTry.current[c] === undefined) {
       firstTry.current[c] = correct;
       firstType.current[c] = q.type;
@@ -271,7 +281,7 @@ const VocabGame = ({ user, userData, onBack }) => {
       if (isBoss) rest = [...rest, c];               // 王關答錯：這個字等一下再考
       else battlePlan.current.toBoss.push(c);         // 小怪關答錯：帶到王那裡
     }
-    const next = correct ? fightHit(fight) : fightMiss(fight);
+    const next = correct ? fightHit(fight, crit ? CRIT_DAMAGE : 1) : fightMiss(fight);
     setPicked(selected);
     setFight(next);
 
@@ -285,7 +295,7 @@ const VocabGame = ({ user, userData, onBack }) => {
         later(() => enterNextStage(next), NEXT_DELAY - HIT_DELAY + 200);
         return;
       }
-      if (rest.length === 0) {
+      if (rest.length === 0 && next.hp > 0) {
         // 小怪分到的字都考完了，但有字答錯、牠還有血：小怪逃到王那裡
         const fled = fightFlee(next);
         setFight(fled);
@@ -337,17 +347,26 @@ const VocabGame = ({ user, userData, onBack }) => {
     const bonus = earned.reduce((sum, b) => sum + b.reward, 0);
     earned.forEach(b => { updates[`badges.${b.id}`] = now; });
 
-    setRoundSummary({ won, score, answered: answered.length, coins, newChars, newlyMastered, toMistakeBook, earned, bonus });
+    setRoundSummary({ won, crits: critCount.current, score, answered: answered.length, coins, newChars, newlyMastered, toMistakeBook, earned, bonus });
 
     try {
       const gained = coins + bonus;
-      await updateDoc(doc(db, "users", user.uid), { ...(gained > 0 ? { coins: increment(gained) } : {}), stats, ...updates });
+      await updateDoc(doc(db, "users", user.uid), {
+        ...(gained > 0 ? { coins: increment(gained) } : {}),
+        ...(speedRef.current ? { 'speed.vocab': speedRef.current } : {}),
+        stats, ...updates,
+      });
     } catch (error) {
       console.error("識字進度儲存失敗", error);
       alert("進度儲存失敗，請確認網路連線！");
     }
     setIsSubmitting(false);
   };
+
+  // 題目出現、可以作答時開始計時
+  useEffect(() => {
+    if (fight?.status === 'fight' && q) qStart.current = nowMs();
+  }, [q, fight?.status]);
 
   const monster = fight?.monsters[fight.stage];
   const banner = !fight ? null
@@ -370,7 +389,7 @@ const VocabGame = ({ user, userData, onBack }) => {
       {gameState === 'menu' && (
         <div className="pixel-card" style={styles.card}>
           <h2 style={styles.title}><PixelIcon e="📖" /> 識字修練場</h2>
-          <p style={styles.desc}>每局 {ROUND_SIZE} 字：先看字卡記一記，再去打怪！答對就攻擊、答錯會被打掉一顆愛心；答錯的字會被帶到最後的王那裡再考一次。打倒王就能開禮包（1～30 金幣）！</p>
+          <p style={styles.desc}>每局 {ROUND_SIZE} 字：先看字卡記一記，再去打怪！答對就攻擊，比平常答得快還會打出爆擊！答錯會被打掉一顆愛心；答錯的字會被帶到最後的王那裡再考一次。打倒王就能開禮包（1～30 金幣）！</p>
           <div style={styles.btnGroup}>
             {Object.entries(LEVELS).map(([key, level]) => {
               const s = summarize(progress, LEVEL_CHARS[key], today);
@@ -543,6 +562,7 @@ const VocabGame = ({ user, userData, onBack }) => {
               <span style={styles.summaryChip}><PixelIcon e="🆕" /> 新學 {roundSummary.newChars} 字</span>
               <span style={styles.summaryChip}><PixelIcon e="🏆" /> 新掌握 {roundSummary.newlyMastered} 字</span>
               <span style={styles.summaryChip}><PixelIcon e="📕" /> 收進錯字本 {roundSummary.toMistakeBook} 字</span>
+              {roundSummary.crits > 0 && <span style={styles.summaryChip}>爆擊 {roundSummary.crits} 次</span>}
             </div>
 
             {roundSummary.earned.length > 0 && (
