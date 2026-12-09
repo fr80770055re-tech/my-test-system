@@ -1,5 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { SHOP_ITEMS, DEFAULT_BASE_URL, getAccessoryLayerStyle } from '../data/shopItems';
+import { SHOP_ITEMS, DEFAULT_BASE_URL, getAccessoryLayerStyle, getItemEffect } from '../data/shopItems';
+import ItemImage from './ItemImage';
 import { TEAM_LABELS, TEAM_COLORS, redShare } from '../utils/battle';
 import { BATTLE_ICONS } from '../data/battleIcons';
 import { isSoundMuted, setSoundMuted, subscribeSoundMuted, playSound } from '../utils/battleSound';
@@ -19,9 +20,9 @@ export const BattleAvatar = ({ avatar, size = 56 }) => {
   const accItem = avatar?.accessory ? SHOP_ITEMS.find(item => item.id === avatar.accessory) : null;
   return (
     <div style={{ position: 'relative', flexShrink: 0, width: size, height: size, overflow: 'hidden' }}>
-      <img src={baseItem ? baseItem.imageUrl : DEFAULT_BASE_URL} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+      <ItemImage src={baseItem ? baseItem.imageUrl : DEFAULT_BASE_URL} effect={getItemEffect(baseItem, avatar)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
       {accItem && (
-        <img src={accItem.imageUrl} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', zIndex: 2, ...getAccessoryLayerStyle(accItem) }} />
+        <ItemImage src={accItem.imageUrl} effect={getItemEffect(accItem, avatar)} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', zIndex: 2, ...getAccessoryLayerStyle(accItem) }} />
       )}
     </div>
   );

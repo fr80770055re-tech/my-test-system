@@ -124,10 +124,15 @@ export const filterQuestionsForBattle = (questions, subject, unit) => questions.
 );
 
 // 🌟 從學生資料取出目前穿戴的造型（新舊兩種欄位格式都支援），對抗畫面顯示頭像用
-export const avatarOf = (user) => ({
-  base: user?.equipped?.base || user?.equippedBase || 'base_bear',
-  accessory: user?.equipped?.accessory || user?.equippedAccessory || null,
-});
+// fx：炫彩版的特效選擇（只留身上這兩件的），沒有就是空物件
+export const avatarOf = (user) => {
+  const base = user?.equipped?.base || user?.equippedBase || 'base_bear';
+  const accessory = user?.equipped?.accessory || user?.equippedAccessory || null;
+  const picked = user?.equipped?.fx || {};
+  const fx = {};
+  [base, accessory].forEach(id => { if (id && picked[id]) fx[id] = picked[id]; });
+  return { base, accessory, fx };
+};
 
 // 🌟 紅藍戰況條：紅隊占整條的百分比（兩隊都 0 分時各半）
 export const redShare = (teams) => {

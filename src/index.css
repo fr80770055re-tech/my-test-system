@@ -319,3 +319,37 @@ summary:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .pixel-alert { animation: none; }
 }
+
+/* 14. 炫彩版造型（ItemImage.jsx）：彩虹變色／金光閃閃／跳跳星星，用 steps 一格一格動，保持像素感 */
+.fx-rainbow > .fx-img { animation: fx-rainbow 2.4s steps(12) infinite; }
+@keyframes fx-rainbow {
+  from { filter: hue-rotate(0deg) saturate(1.5); }
+  to { filter: hue-rotate(360deg) saturate(1.5); }
+}
+.fx-gold > .fx-img { animation: fx-gold-glow 1.2s steps(1, end) infinite; }
+@keyframes fx-gold-glow {
+  0%, 100% { filter: drop-shadow(0 0 2px #ffd54a) drop-shadow(0 0 1px #fff3b0); }
+  50% { filter: drop-shadow(0 0 5px #ffc400) drop-shadow(0 0 2px #fff3b0) brightness(1.1); }
+}
+.fx-spark { animation: fx-twinkle 1.2s steps(1, end) infinite; }
+@keyframes fx-twinkle {
+  0% { opacity: 1; transform: scale(1); }
+  33% { opacity: 0.7; transform: scale(0.6); }
+  66% { opacity: 0; transform: scale(0.6); }
+}
+.fx-stars > .fx-img { animation: fx-bounce 0.9s steps(6) infinite; }
+@keyframes fx-bounce {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-7%); }
+  70% { transform: translateY(0); }
+  85% { transform: translateY(-2%); }
+}
+.fx-orbit { animation: fx-orbit 2.4s steps(16) infinite; }
+@keyframes fx-orbit { to { transform: rotate(360deg); } }
+
+/* 減少動態效果：特效改成不會動的樣子（彩虹換一個固定配色、金光固定發光） */
+@media (prefers-reduced-motion: reduce) {
+  .fx-box .fx-img, .fx-box .fx-spark, .fx-box .fx-orbit { animation: none !important; }
+  .fx-rainbow > .fx-img { filter: hue-rotate(150deg) saturate(1.5); }
+  .fx-gold > .fx-img { filter: drop-shadow(0 0 4px #ffc400); }
+}

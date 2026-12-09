@@ -8,7 +8,9 @@ const GameLoading = () => <h2 style={{ textAlign: 'center', color: '#4a4a4a' }}>
 // 🌟 確保所有需要的 Firebase 功能都有引入
 import { doc, getDoc, updateDoc, setDoc, onSnapshot, query, collection, where, getDocs, deleteDoc, runTransaction, arrayUnion, deleteField } from 'firebase/firestore';
 import { db } from '../firebase';
-import { SHOP_ITEMS, DEFAULT_BASE_URL, moneyIconImg, getAccessoryLayerStyle } from '../data/shopItems';
+import { SHOP_ITEMS, DEFAULT_BASE_URL, moneyIconImg, getAccessoryLayerStyle, getItemEffect, FX_EFFECTS } from '../data/shopItems';
+import ItemImage from './ItemImage';
+import { isDemoEmail } from '../utils/demoAccount';
 import { useIsMobile } from '../hooks/useIsMobile';
 import PixelDialog from './PixelDialog';
 import PixelIcon from './PixelIcon';
@@ -16,6 +18,8 @@ import { iconize } from '../utils/iconize';
 
 const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
   const [userData, setUserData] = useState(null);
+  // 🌟 示範帳號（typt143 開頭）：金幣顯示 ∞，買東西不扣金幣
+  const isDemo = isDemoEmail(user?.email);
   const [isLoading, setIsLoading] = useState(true);
   const [showVocabGame, setShowVocabGame] = useState(false);
   const [showMathGame, setShowMathGame] = useState(false);
@@ -217,12 +221,12 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
       const data = snap.data() || {};
       const coins = data.coins || 0;
       if ((data.owned_items || []).includes(item.id)) throw new Error('owned');
-      if (coins < item.price) throw new Error('not-enough');
+      if (!isDemo && coins < item.price) throw new Error('not-enough');
       const currentEquipped = (typeof data.equipped === 'object' && data.equipped !== null)
         ? data.equipped
         : { base: data.equippedBase || 'base_bear', head: null, face: null, accessory: data.equippedAccessory || null };
       tx.update(userRef, {
-        coins: coins - item.price,
+        ...(isDemo ? {} : { coins: coins - item.price }),
         owned_items: arrayUnion(item.id),
         equipped: { ...currentEquipped, [item.type]: item.id },
       });
@@ -254,6 +258,13 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
       newEquipped[item.type] = item.id;
     }
     await setDoc(doc(db, "users", user.uid), { equipped: newEquipped }, { merge: true });
+    triggerHop();
+  };
+
+  // 🌟 炫彩版切換特效：只寫入 equipped.fx 裡這一件的選擇（merge 不會蓋掉其他欄位）
+  const handleSetEffect = async (item, effectId) => {
+    if (getItemEffect(item, userData.equipped) === effectId) return;
+    await setDoc(doc(db, "users", user.uid), { equipped: { fx: { [item.id]: effectId } } }, { merge: true });
     triggerHop();
   };
 
@@ -289,6 +300,10 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
   const equippedAccessory = SHOP_ITEMS.find(i => i.id === userData.equipped.accessory);
   const currentBaseImageUrl = equippedBase ? equippedBase.imageUrl : DEFAULT_BASE_URL;
 
+  // 示範帳號的金幣當成無限多：什麼都買得起
+  const spendableCoins = isDemo ? Infinity : userData.coins;
+  const coinLabel = isDemo ? '∞' : userData.coins;
+
   const isCoolingDown = quizMode === 'formal' && timeRemaining > 0;
   const formalReward = Math.max(1, Math.round(10 * (sysSettings.coinMultiplier || 1)));
 
@@ -296,7 +311,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
   const shopRank = (item) => {
     const owned = userData.owned_items.includes(item.id) || (item.type === 'base' && item.price === 0);
     if (owned) return 1;
-    return item.price <= userData.coins ? 0 : 2;
+    return item.price <= spendableCoins ? 0 : 2;
   };
   const cooldownMinutes = Math.ceil(timeRemaining / 60000);
 
@@ -304,12 +319,15 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
   const renderShopGrid = (category) => (
     <div style={isMobile ? styles.shopGridMobile : styles.shopGrid}>
       {SHOP_ITEMS
-        .filter(item => (category === 'base' ? item.type === 'base' : item.type !== 'base'))
-        .sort((a, b) => shopRank(a) - shopRank(b) || a.price - b.price)
+        .filter(item => (category === 'fx' ? item.fx
+          : !item.fx && (category === 'base' ? item.type === 'base' : item.type !== 'base')))
+        // 炫彩區：人物排在飾品前面
+        .sort((a, b) => shopRank(a) - shopRank(b) || (a.type === 'base' ? 0 : 1) - (b.type === 'base' ? 0 : 1) || a.price - b.price)
         .map(item => {
         const isOwned = userData.owned_items.includes(item.id) || (item.type === 'base' && item.price === 0);
         const isEquipped = userData.equipped[item.type] === item.id;
-        const shortfall = item.price - userData.coins;
+        const shortfall = item.price - spendableCoins;
+        const effect = getItemEffect(item, userData.equipped);
         return (
           <div
             key={item.id}
@@ -321,8 +339,27 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
             }}
           >
             {isEquipped && <span style={styles.wearingTag}><PixelIcon e="✔" /> 穿著</span>}
-            <img src={item.imageUrl} alt={item.name} style={isMobile ? styles.shopItemImageMobile : styles.shopItemImage} />
+            <ItemImage src={item.imageUrl} effect={effect} alt={item.name} style={isMobile ? styles.shopItemImageMobile : styles.shopItemImage} />
             <div style={isMobile ? styles.itemNameMobile : styles.itemName}>{item.name}</div>
+            {item.fx && <div style={styles.fxKind}>{item.type === 'base' ? '人物' : '飾品'}</div>}
+            {item.fx && isOwned && isEquipped && (
+              // 穿著的炫彩版：點選切換特效
+              <div style={styles.fxPicker} role="group" aria-label={`${item.name}的特效`}>
+                {FX_EFFECTS.map(fx => (
+                  <button
+                    key={fx.id}
+                    type="button"
+                    className={`pixel-btn btn-paper ${effect === fx.id ? 'is-pressed' : ''}`}
+                    style={styles.fxPickBtn}
+                    aria-pressed={effect === fx.id}
+                    title={fx.label}
+                    onClick={() => handleSetEffect(item, fx.id)}
+                  >
+                    {fx.short}
+                  </button>
+                ))}
+              </div>
+            )}
             {!isOwned ? (
               shortfall > 0 ? (
                 // 買不起也能點開試穿，看看穿上的樣子、還要考幾次
@@ -356,8 +393,8 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
     const accessory = tryOn && tryOn.type === 'accessory' ? tryOn : equippedAccessory;
     return (
       <>
-        <img src={base ? base.imageUrl : DEFAULT_BASE_URL} alt="" style={styles.layerImage} />
-        {accessory && <img src={accessory.imageUrl} alt="" style={{ ...styles.layerImage, ...getAccessoryLayerStyle(accessory) }} />}
+        <ItemImage src={base ? base.imageUrl : DEFAULT_BASE_URL} effect={getItemEffect(base, userData.equipped)} style={styles.layerImage} />
+        {accessory && <ItemImage src={accessory.imageUrl} effect={getItemEffect(accessory, userData.equipped)} style={{ ...styles.layerImage, ...getAccessoryLayerStyle(accessory) }} />}
         {equippedFace && <img src={equippedFace.imageUrl} alt="" style={styles.layerImage} />}
         {equippedHead && <img src={equippedHead.imageUrl} alt="" style={styles.layerImage} />}
       </>
@@ -453,9 +490,9 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
         {!isMobile && <br />}
         <span style={isMobile ? styles.nameMobile : { whiteSpace: 'nowrap' }}>{userData.name}！</span>
       </h2>
-      <div className="pixel-badge" style={isMobile ? styles.coinBadgeMobile : styles.coinBadge} aria-label={`目前有 ${userData.coins} 金幣`}>
+      <div className="pixel-badge" style={isMobile ? styles.coinBadgeMobile : styles.coinBadge} aria-label={isDemo ? '示範帳號，金幣無限' : `目前有 ${userData.coins} 金幣`}>
         <img src={moneyIconImg} alt="" style={isMobile ? styles.moneyIconSmall : styles.moneyIconLarge} />
-        <span>{isMobile ? userData.coins : `目前擁有：${userData.coins}`}</span>
+        <span>{isMobile ? coinLabel : `目前擁有：${coinLabel}`}</span>
       </div>
     </div>
   );
@@ -497,7 +534,11 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
     <p style={styles.shopHint}><PixelIcon e="🎀" /> 一次只能戴一個飾品，穿上新的會自動換掉舊的。</p>
   );
 
-  const buyShortfall = buyTarget ? buyTarget.price - userData.coins : 0;
+  const fxHint = (
+    <p style={styles.shopHint}><PixelIcon e="🌟" /> 會動的炫彩版造型，價格是原版的兩倍。穿上後可以切換特效：彩虹變色、金光閃閃、跳跳星星。</p>
+  );
+
+  const buyShortfall = buyTarget ? buyTarget.price - spendableCoins : 0;
   const buyDialog = buyTarget && (
     <PixelDialog
       title={buyShortfall > 0 ? `試穿「${buyTarget.name}」` : `要買「${buyTarget.name}」嗎？`}
@@ -518,12 +559,17 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
           還差 <img src={moneyIconImg} alt="金幣" style={styles.moneyIconSmall} /> <strong>{buyShortfall}</strong>
           <div style={{ fontSize: '1.05rem', marginTop: '6px' }}>大約再考 {Math.ceil(buyShortfall / formalReward)} 次正式測驗就買得到！</div>
         </div>
+      ) : isDemo ? (
+        <div style={styles.priceMath}>示範帳號：不扣金幣</div>
       ) : (
         <div style={styles.priceMath}>
           <img src={moneyIconImg} alt="金幣" style={styles.moneyIconSmall} /> {userData.coins}
           <span> − {buyTarget.price} → </span>
           <strong>剩 {userData.coins - buyTarget.price}</strong>
         </div>
+      )}
+      {buyTarget.fx && (
+        <p style={{ margin: '10px 0 0', fontSize: '1rem' }}>買了之後，穿著時可以在商城切換特效：彩虹變色、金光閃閃、跳跳星星。</p>
       )}
       {buyShortfall <= 0 && buyTarget.type === 'accessory' && equippedAccessory && (
         <p style={{ margin: '10px 0 0', fontSize: '1rem' }}>會換掉你現在戴的「{equippedAccessory.name}」</p>
@@ -556,9 +602,9 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
                 {renderAvatarLayers()}
               </div>
               <h3 style={{ margin: 0, fontSize: '1.4rem', flex: 1 }}><PixelIcon e="🛍️" /> <TitleText text="造型商城" /></h3>
-              <div className="pixel-badge" style={styles.coinBadgeMobile} aria-label={`目前有 ${userData.coins} 金幣`}>
+              <div className="pixel-badge" style={styles.coinBadgeMobile} aria-label={isDemo ? '示範帳號，金幣無限' : `目前有 ${userData.coins} 金幣`}>
                 <img src={moneyIconImg} alt="" style={styles.moneyIconSmall} />
-                <span>{userData.coins}</span>
+                <span>{coinLabel}</span>
               </div>
             </div>
             <div style={styles.segmented}>
@@ -578,8 +624,17 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
               >
                 <PixelIcon e="🎀" /> <TitleText text="飾品配件" />
               </button>
+              <button
+                className={`pixel-btn btn-paper ${shopCategory === 'fx' ? 'is-pressed' : ''}`}
+                style={styles.segmentBtn}
+                aria-pressed={shopCategory === 'fx'}
+                onClick={() => setShopCategory('fx')}
+              >
+                炫彩區
+              </button>
             </div>
             {shopCategory === 'accessory' && accessoryHint}
+            {shopCategory === 'fx' && fxHint}
             {renderShopGrid(shopCategory)}
           </div>
         )}
@@ -630,6 +685,12 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
           <h4 style={styles.sectionTitle}><span className="pixel-tag"><PixelIcon e="🎀" /> <TitleText text="飾品配件" /></span></h4>
           {accessoryHint}
           {renderShopGrid('accessory')}
+
+          <hr style={styles.divider} />
+
+          <h4 style={styles.sectionTitle}><span className="pixel-tag"><PixelIcon e="🌟" /> 炫彩區</span></h4>
+          {fxHint}
+          {renderShopGrid('fx')}
         </div>
       </div>
 
@@ -679,6 +740,9 @@ const styles = {
   wearingTag: { position: 'absolute', top: 0, left: 0, padding: '2px 8px', backgroundColor: '#4a4a4a', color: '#f2efeb', fontSize: '0.9rem', fontWeight: 'bold' },
   shortfall: { width: '100%', minHeight: '48px', padding: '4px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', borderStyle: 'dashed', fontSize: '1rem', lineHeight: 1.2 },
   shortfallNote: { fontSize: '0.9rem' },
+  fxKind: { fontSize: '0.85rem', color: '#7a7a7a', marginTop: '-4px', marginBottom: '6px' },
+  fxPicker: { display: 'flex', gap: '4px', width: '100%', marginBottom: '8px' },
+  fxPickBtn: { flex: 1, minWidth: 0, minHeight: '36px', padding: '4px 0', fontSize: '0.85rem', whiteSpace: 'nowrap', letterSpacing: 0, borderWidth: '3px', boxShadow: '2px 2px 0px #4a4a4a' },
   shopHint: { margin: '0 0 14px', fontSize: '1.05rem', lineHeight: 1.5 },
   coinBadge: { padding: '8px 15px', fontSize: '1.2rem', display: 'flex', alignItems: 'center', gap: '8px' },
   moneyIconLarge: { height: '28px', objectFit: 'contain' },
@@ -703,7 +767,7 @@ const styles = {
   coinBadgeMobile: { padding: '6px 12px', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 },
   avatarCardMobile: { width: '100%', padding: '16px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' },
   shopCardMobile: { width: '100%', padding: '16px' },
-  segmented: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px', paddingRight: '4px' },
+  segmented: { display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', marginBottom: '14px', paddingRight: '4px' },
   segmentBtn: { minHeight: '48px', padding: '8px', fontSize: '1.05rem' },
   shopGridMobile: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '12px' },
   itemCardMobile: { position: 'relative', padding: '10px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' },

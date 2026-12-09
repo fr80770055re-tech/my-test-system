@@ -107,7 +107,7 @@ import accWhaleImg from '../assets/thing_whale_01.png';
 import accClownfishImg from '../assets/thing_clownfish_01.png';
 import accSquirrelImg from '../assets/thing_squirrel_01.png';
 
-export const SHOP_ITEMS = [
+const ORIGINAL_ITEMS = [
   { id: 'base_bear', type: 'base', name: '經典小狗', imageUrl: baseBearImg, price: 0 },
   { id: 'whitehorse', type: 'base', name: '白馬', imageUrl: whitehorse, price: 200 },
   { id: 'guy', type: 'base', name: '小臭臉', imageUrl: guy, price: 150 },
@@ -214,6 +214,32 @@ export const SHOP_ITEMS = [
   { id: 'acc_clownfish', corner: true, name: '小丑魚', price: 310, imageUrl: accClownfishImg, type: 'accessory', desc: '在珊瑚礁裡快樂游泳。' },
   { id: 'acc_squirrel', corner: true, name: '松鼠', price: 310, imageUrl: accSquirrelImg, type: 'accessory', desc: '囤積堅果，也囤積知識。' },
 ];
+
+// 🌟 炫彩版：每件原本的造型都有一件炫彩版，價格是原價兩倍（免費的經典小狗固定 200）
+// 學生買了之後可以自己切換特效，選擇存在 equipped.fx[炫彩版 id]，沒選過就是彩虹變色
+export const FX_EFFECTS = [
+  { id: 'rainbow', label: '彩虹變色', short: '彩虹' },
+  { id: 'gold', label: '金光閃閃', short: '金光' },
+  { id: 'stars', label: '跳跳星星', short: '星星' },
+];
+export const DEFAULT_FX = 'rainbow';
+const FX_FREE_ITEM_PRICE = 200;
+const FX_ITEMS = ORIGINAL_ITEMS.map(item => ({
+  ...item,
+  id: `${item.id}__fx`,
+  name: `${item.name}・炫彩版`,
+  price: item.price === 0 ? FX_FREE_ITEM_PRICE : item.price * 2,
+  fx: true,
+}));
+
+export const SHOP_ITEMS = [...ORIGINAL_ITEMS, ...FX_ITEMS];
+
+// 這件造型現在用哪一種特效：一般造型回傳 null；炫彩版依學生的選擇，沒選過用彩虹
+export const getItemEffect = (item, equipped) => {
+  if (!item?.fx) return null;
+  const picked = equipped?.fx?.[item.id];
+  return FX_EFFECTS.some(e => e.id === picked) ? picked : DEFAULT_FX;
+};
 
 export const DEFAULT_BASE_URL = baseBearImg;
 export { moneyIconImg };

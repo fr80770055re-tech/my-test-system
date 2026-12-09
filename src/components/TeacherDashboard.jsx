@@ -11,7 +11,8 @@ import HomeworkSettle from './HomeworkSettle';
 import PixelAlert from './PixelAlert';
 import useHomeworkPending from '../utils/useHomeworkPending';
 import { BATTLE_ICONS } from '../data/battleIcons';
-import { SHOP_ITEMS, DEFAULT_BASE_URL, moneyIconImg, getAccessoryLayerStyle } from '../data/shopItems';
+import { SHOP_ITEMS, DEFAULT_BASE_URL, moneyIconImg, getAccessoryLayerStyle, getItemEffect } from '../data/shopItems';
+import ItemImage from './ItemImage';
 import PixelIcon from './PixelIcon';
 
 // =========================================================================
@@ -149,8 +150,8 @@ const StudentCard = ({
       {/* 🌟 讓內部元素在刪除模式下不干擾點擊；缺席學生的頭像/姓名/金幣區塊變灰 */}
       <div style={{ pointerEvents: isDeleteMode ? 'none' : 'auto', filter: isAbsent ? 'grayscale(1)' : 'none', opacity: isAbsent ? 0.6 : 1 }}>
         <div style={{ position: 'relative', width: hideButtons ? '60px' : '80px', height: hideButtons ? '60px' : '80px', margin: '0 auto 10px', backgroundColor: '#e8e8e8', borderRadius: '15px', border: '3px solid #6e85b7', overflow: 'hidden' }}>
-          <img src={baseItem ? baseItem.imageUrl : DEFAULT_BASE_URL} alt="base" style={{ width: '100%', height: '100%', objectFit: 'cover', position: 'absolute', top: 0, left: 0 }} />
-          {accItem && <img src={accItem.imageUrl} alt="acc" style={{ width: '100%', height: '100%', objectFit: 'contain', position: 'absolute', top: 0, left: 0, zIndex: 2, ...getAccessoryLayerStyle(accItem) }} />}
+          <ItemImage src={baseItem ? baseItem.imageUrl : DEFAULT_BASE_URL} effect={getItemEffect(baseItem, st.equipped)} alt="base" style={{ width: '100%', height: '100%', objectFit: 'cover', position: 'absolute', top: 0, left: 0 }} />
+          {accItem && <ItemImage src={accItem.imageUrl} effect={getItemEffect(accItem, st.equipped)} alt="acc" style={{ width: '100%', height: '100%', objectFit: 'contain', position: 'absolute', top: 0, left: 0, zIndex: 2, ...getAccessoryLayerStyle(accItem) }} />}
         </div>
         
         {isEditingName ? (
@@ -1446,11 +1447,14 @@ const TeacherDashboard = ({ user }) => {
             <div style={{margin: '30px auto', width: '200px', height: '200px', backgroundColor: '#e8e8e8', borderRadius: '20px', border: '5px solid #6e85b7', position: 'relative', overflow: 'hidden'}}>
               {displayStudent ? (
                 <>
-                  <img src={SHOP_ITEMS.find(item => item.id === (displayStudent.equipped?.base || displayStudent.equippedBase || 'base_bear'))?.imageUrl || DEFAULT_BASE_URL} alt="base" style={{ width: '100%', height: '100%', objectFit: 'cover', position: 'absolute', top: 0, left: 0 }} />
+                  {(() => {
+                    const pickedBase = SHOP_ITEMS.find(item => item.id === (displayStudent.equipped?.base || displayStudent.equippedBase || 'base_bear'));
+                    return <ItemImage src={pickedBase?.imageUrl || DEFAULT_BASE_URL} effect={getItemEffect(pickedBase, displayStudent.equipped)} alt="base" style={{ width: '100%', height: '100%', objectFit: 'cover', position: 'absolute', top: 0, left: 0 }} />;
+                  })()}
                   {(() => {
                     const pickedAcc = SHOP_ITEMS.find(item => item.id === (displayStudent.equipped?.accessory || displayStudent.equippedAccessory));
                     return pickedAcc && (
-                      <img src={pickedAcc.imageUrl} alt="acc" style={{ width: '100%', height: '100%', objectFit: 'contain', position: 'absolute', top: 0, left: 0, zIndex: 2, ...getAccessoryLayerStyle(pickedAcc) }} />
+                      <ItemImage src={pickedAcc.imageUrl} effect={getItemEffect(pickedAcc, displayStudent.equipped)} alt="acc" style={{ width: '100%', height: '100%', objectFit: 'contain', position: 'absolute', top: 0, left: 0, zIndex: 2, ...getAccessoryLayerStyle(pickedAcc) }} />
                     );
                   })()}
                 </>
