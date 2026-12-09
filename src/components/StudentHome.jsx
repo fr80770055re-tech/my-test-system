@@ -630,7 +630,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
                 aria-pressed={shopCategory === 'fx'}
                 onClick={() => setShopCategory('fx')}
               >
-                炫彩區
+                <TitleText text="炫彩區" />
               </button>
             </div>
             {shopCategory === 'accessory' && accessoryHint}
@@ -688,7 +688,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
 
           <hr style={styles.divider} />
 
-          <h4 style={styles.sectionTitle}><span className="pixel-tag"><PixelIcon e="🌟" /> 炫彩區</span></h4>
+          <h4 style={styles.sectionTitle}><span className="pixel-tag"><PixelIcon e="🌟" /> <TitleText text="炫彩區" /></span></h4>
           {fxHint}
           {renderShopGrid('fx')}
         </div>

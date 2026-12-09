@@ -159,6 +159,7 @@ import t154 from '../assets/titles/btn_switch_account.png';
 import t155 from '../assets/titles/btn_paying.png';
 import t156 from '../assets/titles/btn_confirm_pay.png';
 import t157 from '../assets/titles/btn_ok.png';
+import t158 from '../assets/titles/fx_zone.png';
 
 // 文字 → { src, ratio }（ratio = 寬 / 高，用來決定圖片在畫面上的寬度）
 export const TITLE_IMAGES = {
@@ -320,4 +321,5 @@ export const TITLE_IMAGES = {
   "發放中...": { src: t155, ratio: 3.734 },
   "確認發放": { src: t156, ratio: 3.938 },
   "知道了": { src: t157, ratio: 2.688 },
+  "炫彩區": { src: t158, ratio: 2.823 },
 };
