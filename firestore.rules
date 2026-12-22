@@ -11,6 +11,10 @@ service cloud.firestore {
     function myEmail() {
       return request.auth.token.email;
     }
+    // 聊天室：五年忠班（typs111 開頭）和老師
+    function isChatter() {
+      return isTeacher() || (signedIn() && myEmail().lower().matches('typs111.*'));
+    }
 
     match /users/{userId} {
       function isValidMigration() {
@@ -46,6 +50,95 @@ service cloud.firestore {
       // 學生只能刪除「老師建立、email 是自己」的舊文件（搬完資料後）
       allow delete: if isTeacher()
         || (signedIn() && userId != request.auth.uid && resource.data.email == myEmail());
+    }
+
+    // ===== 異動紀錄（登入、金幣加扣、購買），老師後台看近 30 天 =====
+    // 學生只能替自己新增一筆，時間必須是現在；只有老師能讀、能清掉舊紀錄
+    match /activity_logs/{id} {
+      allow read, delete: if isTeacher();
+      allow create: if isTeacher() || (signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'type', 'delta', 'reason', 'item', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == myEmail()
+        && request.resource.data.type in ['login', 'coins', 'purchase']
+        && request.resource.data.delta is number
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() <= 60
+        && request.resource.data.at == request.time);
+      allow update: if false;
+    }
+
+    // ===== 聊天室 =====
+    // 聊天室裡顯示的名字與造型：名字必須跟自己帳號的名字一樣
+    match /chat_members/{uid} {
+      allow read: if isChatter();
+      allow write: if isTeacher() || (isChatter()
+        && uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['name', 'avatar', 'updatedAt'])
+        && request.resource.data.name == get(/databases/$(database)/documents/users/$(uid)).data.get('name',
+             get(/databases/$(database)/documents/users/$(uid)).data.get('displayName', '同學')));
+    }
+
+    // 老師暫停某位學生發言：學生只看得到自己的
+    match /chat_mutes/{uid} {
+      allow read: if isTeacher() || (signedIn() && uid == request.auth.uid);
+      allow write: if isTeacher();
+    }
+
+    // chats/class 全班群組；chats/dm_{uid}_{uid} 私訊（uid 由小到大）
+    match /chats/{chatId} {
+      function inChatId() {
+        return chatId == 'class' || (chatId.matches('dm_.*') && request.auth.uid in chatId.split('_'));
+      }
+      function dmShapeOk() {
+        let m = request.resource.data.members;
+        return m is list && m.size() == 2 && m[0] < m[1]
+          && chatId == 'dm_' + m[0] + '_' + m[1]
+          && request.auth.uid in m
+          && exists(/databases/$(database)/documents/chat_members/$(m[0]))
+          && exists(/databases/$(database)/documents/chat_members/$(m[1]));
+      }
+      function shapeOk() {
+        return request.resource.data.keys().hasOnly(['type', 'members', 'lastText', 'lastName', 'lastUid', 'lastAt', 'read'])
+          && (chatId == 'class' || dmShapeOk());
+      }
+      // 送訊息時更新「最後一則」：必須是自己、時間是現在
+      function lastOk() {
+        return request.resource.data.lastUid == request.auth.uid
+          && request.resource.data.lastAt == request.time
+          && request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys()
+               .hasOnly(['type', 'members', 'lastText', 'lastName', 'lastUid', 'lastAt']);
+      }
+      // 已讀：只能改自己的那一格
+      function readOk() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+          && request.resource.data.read.diff(resource.data.get('read', {})).affectedKeys().hasOnly([request.auth.uid]);
+      }
+
+      allow read: if isTeacher() || (isChatter() && (
+        chatId == 'class'
+        || (resource == null && inChatId())
+        || request.auth.uid in resource.data.members));
+      allow create: if isTeacher() || (isChatter() && inChatId() && shapeOk() && lastOk());
+      allow update: if isTeacher() || (isChatter() && inChatId() && shapeOk() && (lastOk() || readOk()));
+      allow delete: if isTeacher();
+
+      // 訊息：粗話在畫面上已經換成 ***，這裡再擋一次繞過畫面直接送出的原文（清單與 src/utils/chatFilter.js 同步）
+      match /messages/{msgId} {
+        allow read: if isTeacher() || (isChatter() && inChatId());
+        allow create: if isTeacher() || (isChatter() && inChatId()
+          && (!exists(/databases/$(database)/documents/chat_mutes/$(request.auth.uid))
+              || get(/databases/$(database)/documents/chat_mutes/$(request.auth.uid)).data.until < request.time)
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'at'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.at == request.time
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 200
+          && !request.resource.data.text.lower().matches('[\\s\\S]*(幹你|幹妳|干你|靠北|靠杯|靠夭|雞掰|機掰|雞巴|操你|肏|屌|草泥馬|他媽的|他馬的|你娘|恁娘|王八蛋|賤人|婊|去死|智障|白痴|白癡|北七|腦殘|三小|fuck|shit|bitch)[\\s\\S]*')
+          && request.resource.data.name == get(/databases/$(database)/documents/chat_members/$(request.auth.uid)).data.name);
+        allow update, delete: if isTeacher();
+      }
     }
 
     // 作業金幣的發放紀錄（以學生 email 為文件 id）：只有老師讀寫

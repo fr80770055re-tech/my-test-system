@@ -166,6 +166,9 @@ import t161 from '../assets/titles/math_advanced.png';
 import t162 from '../assets/titles/boss_down.png';
 import t163 from '../assets/titles/hero_down.png';
 import t164 from '../assets/titles/change_level.png';
+import t165 from '../assets/titles/chat_room.png';
+import t166 from '../assets/titles/activity_log.png';
+import t167 from '../assets/titles/math_hard.png';
 
 // 文字 → { src, ratio }（ratio = 寬 / 高，用來決定圖片在畫面上的寬度）
 export const TITLE_IMAGES = {
@@ -334,4 +337,7 @@ export const TITLE_IMAGES = {
   "打倒魔王了！": { src: t162, ratio: 5.542 },
   "勇者倒下了": { src: t163, ratio: 4.615 },
   "換關卡": { src: t164, ratio: 2.844 },
+  "聊天室": { src: t165, ratio: 2.906 },
+  "異動紀錄": { src: t166, ratio: 3.865 },
+  "乘法卡關排行榜": { src: t167, ratio: 6.802 },
 };

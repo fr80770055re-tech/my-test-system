@@ -15,6 +15,9 @@ import { SHOP_ITEMS, DEFAULT_BASE_URL, moneyIconImg, getAccessoryLayerStyle, get
 import ItemImage from './ItemImage';
 import PixelIcon from './PixelIcon';
 import MathHardFacts from './MathHardFacts';
+import ActivityLog from './ActivityLog';
+import ChatRoom from './ChatRoom';
+import { logActivity } from '../utils/activityLog';
 
 // =========================================================================
 // 🌟 2. 音效合成器
@@ -448,7 +451,10 @@ const TeacherDashboard = ({ user }) => {
     const promises = targetStudents.map(st => {
       const currentCoins = st.coins || 0;
       const newCoins = Math.max(0, currentCoins + amount);
-      return updateDoc(doc(db, "users", st.id), { coins: newCoins });
+      const delta = newCoins - currentCoins;
+      return updateDoc(doc(db, "users", st.id), { coins: newCoins }).then(() => {
+        if (delta !== 0) logActivity({ uid: st.id, email: st.email, type: 'coins', delta, reason: `老師${isAdd ? '加分' : '扣分'}${targetId === 'all' ? '（全班）' : ''}` });
+      });
     });
     await Promise.all(promises);
 
@@ -876,10 +882,15 @@ const TeacherDashboard = ({ user }) => {
         <button className={`pixel-btn ${activeTab==='list' ? 'btn-blue' : 'btn-gray'}`} style={styles.tabBtn} onClick={()=>setActiveTab('list')}><PixelIcon e="📚" /> <TitleText text="題庫總覽" /></button>
         <button className={`pixel-btn ${activeTab==='analytics' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='analytics'?'#4a4a4a':''}} onClick={()=>setActiveTab('analytics')}><PixelIcon e="📊" /> <TitleText text="數據分析" /></button>
         <button className={`pixel-btn ${activeTab==='settings' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='settings'?'#4a4a4a':''}} onClick={()=>setActiveTab('settings')}><PixelIcon e="⚙️" /> <TitleText text="系統設定" /></button>
+        <button className={`pixel-btn ${activeTab==='log' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='log'?'#4a4a4a':''}} onClick={()=>setActiveTab('log')}><PixelIcon e="📋" /> <TitleText text="異動紀錄" /></button>
+        <button className={`pixel-btn ${activeTab==='chat' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='chat'?'#4a4a4a':''}} onClick={()=>setActiveTab('chat')}><PixelIcon e="👥" /> <TitleText text="聊天室" /></button>
         <button className={`pixel-btn ${activeTab==='battle' ? 'btn-yellow' : 'btn-gray'}`} style={{...styles.tabBtn, color: activeTab==='battle'?'#4a4a4a':''}} onClick={()=>setActiveTab('battle')}><img src={BATTLE_ICONS.battle} alt="" style={{ width: '1.2em', height: '1.2em', verticalAlign: '-0.2em' }} /> <TitleText text="搶答對抗" /></button>
       </div>
 
       {/* --- ⚔️ 搶答對抗：參加對象沿用「班級經營」目前選的群組，排除今日缺席生 --- */}
+      {activeTab === 'log' && <ActivityLog styles={styles} />}
+      {activeTab === 'chat' && <ChatRoom user={user} isTeacher />}
+
       {activeTab === 'battle' && (
         <div className="view-enter"><BattleHost students={students} absentIds={absentIds} groupFilter={groupFilter} /></div>
       )}

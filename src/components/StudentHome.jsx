@@ -4,10 +4,15 @@ import TitleText from './TitleText';
 // 🌟 遊戲點進去才下載，學生主頁先快速顯示
 const VocabGame = lazy(() => import('./VocabGame'));
 const MathGame = lazy(() => import('./MathGame'));
+const ChatRoom = lazy(() => import('./ChatRoom'));
 const GameLoading = () => <h2 style={{ textAlign: 'center', color: '#4a4a4a' }}><PixelIcon e="⏳" /> 遊戲載入中...</h2>;
 // 🌟 確保所有需要的 Firebase 功能都有引入
 import { doc, getDoc, updateDoc, setDoc, onSnapshot, query, collection, where, getDocs, deleteDoc, runTransaction, arrayUnion, deleteField } from 'firebase/firestore';
 import { db } from '../firebase';
+import { logActivity } from '../utils/activityLog';
+import { useChatList } from '../hooks/useChatList';
+import { canChat, isUnread, TEACHER_EMAIL } from '../utils/chatModel';
+import PixelAlert from './PixelAlert';
 import { SHOP_ITEMS, DEFAULT_BASE_URL, moneyIconImg, getAccessoryLayerStyle, getItemEffect, FX_EFFECTS } from '../data/shopItems';
 import ItemImage from './ItemImage';
 import { isDemoEmail } from '../utils/demoAccount';
@@ -23,6 +28,11 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [showVocabGame, setShowVocabGame] = useState(false);
   const [showMathGame, setShowMathGame] = useState(false);
+  const [showChat, setShowChat] = useState(false);
+  // 💬 聊天室：只有五年忠班（和老師）看得到；有別人傳的新訊息時按鈕上出現驚嘆號
+  const chatAllowed = canChat(user?.email);
+  const { classChat, dms } = useChatList(user?.uid, { enabled: chatAllowed && !showChat });
+  const chatUnread = [classChat, ...dms].some(c => isUnread(c, user?.uid));
   
   const [selectedSubject, setSelectedSubject] = useState('國語');
   const [selectedUnit, setSelectedUnit] = useState('ALL'); // 🌟 新增：選擇的單元/課別，'ALL' 代表綜合測驗（全部單元混合）
@@ -237,6 +247,7 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
       await Promise.race([purchase, timeout]);
       setBuyTarget(null);
       triggerHop();
+      logActivity({ uid: user.uid, email: user.email, type: 'purchase', delta: isDemo ? 0 : -item.price, reason: `購買「${item.name}」${isDemo ? '（示範帳號不扣金幣）' : ''}`, item: item.id });
       showToast(`🎉 買到「${item.name}」，已經幫你穿上囉！`);
     } catch (error) {
       console.error("購買失敗", error);
@@ -289,6 +300,16 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
       <div key="math" className="view-enter" style={styles.container}>
         <Suspense fallback={<GameLoading />}>
           <MathGame user={user} userData={userData} onBack={() => setShowMathGame(false)} />
+        </Suspense>
+      </div>
+    );
+  }
+
+  if (showChat) {
+    return (
+      <div key="chat" className="view-enter" style={styles.container}>
+        <Suspense fallback={<GameLoading />}>
+          <ChatRoom user={user} userData={userData} isTeacher={user.email === TEACHER_EMAIL} onBack={() => setShowChat(false)} />
         </Suspense>
       </div>
     );
@@ -474,6 +495,12 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
         <button className="pixel-btn btn-yellow" style={styles.gameBtn} onClick={() => setShowMathGame(true)}>
           <span style={styles.gameIcon}><PixelIcon e="🧮" /></span><TitleText text="乘法打怪" />
         </button>
+        {chatAllowed && (
+          <button className="pixel-btn btn-blue" style={{ ...styles.gameBtn, ...styles.chatBtn }} onClick={() => setShowChat(true)}>
+            <span style={styles.gameIcon}><PixelIcon e="👥" /></span><TitleText text="聊天室" />
+            {chatUnread && <PixelAlert />}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -726,6 +753,7 @@ const styles = {
   gameRow: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', width: '100%', marginTop: '18px', paddingRight: '4px' },
   gameBtn: { minHeight: '64px', padding: '8px', fontSize: '1.05rem', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '4px', lineHeight: 1.2 },
   gameIcon: { fontSize: '1.4rem' },
+  chatBtn: { gridColumn: '1 / -1', position: 'relative', flexDirection: 'row', gap: '8px' },
   shopGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '15px' },
   itemCard: { position: 'relative', padding: '15px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' },
   itemCardEquipped: { backgroundColor: '#fdf6e3' },

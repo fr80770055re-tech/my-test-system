@@ -94,5 +94,6 @@ export function settleOne({ row, coins, ledger, notice }) {
     ...claws.map(c => ({ n: c.name, d: -c.amount })),
   ].slice(-40);
 
-  return { newCoins, delta, nextLedger, notice: { items, total: (notice?.total || 0) + delta } };
+  const reason = [...pays.map(p => p.name), ...claws.map(c => `收回${c.name}`)].join('、');
+  return { newCoins, delta, nextLedger, reason, notice: { items, total: (notice?.total || 0) + delta } };
 }

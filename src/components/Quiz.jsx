@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import TitleText from './TitleText';
 import { collection, getDocs, addDoc, doc, updateDoc, getDoc, query, where, increment } from 'firebase/firestore';
 import { db } from '../firebase';
+import { logActivity } from '../utils/activityLog';
 import moneyIconImg from '../assets/money.png';
 import PixelDialog from './PixelDialog';
 import { shuffleQuestion } from '../utils/shuffleQuestion';
@@ -169,6 +170,7 @@ const Quiz = ({ user, config, onBack }) => {
       }
       await updateDoc(doc(db, "users", user.uid), updates);
       setCoinSave('saved');
+      if (earned > 0) logActivity({ uid: user.uid, email: user.email, type: 'coins', delta: earned, reason: `${subject}${mode === 'formal' ? '正式測驗' : '練習'}` });
     } catch (error) {
       console.error("金幣存檔失敗", error);
       setCoinSave('error');

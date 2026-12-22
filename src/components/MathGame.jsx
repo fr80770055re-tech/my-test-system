@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import TitleText from './TitleText';
 import { doc, updateDoc, increment } from 'firebase/firestore';
 import { db } from '../firebase';
+import { logActivity } from '../utils/activityLog';
 import PixelIcon from './PixelIcon';
 import MonsterArena from './MonsterArena';
 import GiftBox from './GiftBox';
@@ -90,6 +91,7 @@ const MathGame = ({ user, userData, onBack }) => {
     if (Object.keys(updates).length > 0) {
       try {
         await updateDoc(doc(db, "users", user.uid), updates);
+        if (gift > 0) logActivity({ uid: user.uid, email: user.email, type: 'coins', delta: gift, reason: `乘法打怪禮包（${MATH_LEVELS[levelKey].name}）` });
       } catch (error) {
         console.error("禮包金幣發放失敗", error);
         setSaveError(true);

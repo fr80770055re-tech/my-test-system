@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import TitleText from './TitleText';
 import { collection, doc, getDoc, getDocs, setDoc, updateDoc, onSnapshot, query, where, writeBatch, serverTimestamp, increment } from 'firebase/firestore';
 import { db } from '../firebase';
+import { logInBatch } from '../utils/activityLog';
 import { shuffleQuestion } from '../utils/shuffleQuestion';
 import {
   BATTLE_ACTIVE_STATUSES, ANSWER_GRACE_MS, TIME_LIMIT_CHOICES, QUESTION_COUNT_CHOICES,
@@ -245,6 +246,7 @@ const BattleHost = ({ students, absentIds, groupFilter }) => {
         // 💰 金幣直接加進學生帳戶（用 increment 只加不覆蓋，不會蓋掉學生同時間在商城的花費）
         if (studentIds.has(p.id) && reward.total > 0) {
           batch.update(doc(db, 'users', p.id), { coins: increment(reward.total) });
+          logInBatch(batch, { uid: p.id, email: students.find(st => st.id === p.id)?.email, type: 'coins', delta: reward.total, reason: `搶答對抗獎勵（第 ${p.rank} 名）` });
           paidCount += 1;
           paidTotal += reward.total;
         }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { doc, updateDoc, increment } from 'firebase/firestore';
 import { db } from '../firebase';
+import { logActivity } from '../utils/activityLog';
 import { VOCAB_LIST } from '../data/vocabdata';
 import StrokeOrder from './StrokeOrder';
 import ComponentFlower from './ComponentFlower';
@@ -356,6 +357,8 @@ const VocabGame = ({ user, userData, onBack }) => {
         ...(speedRef.current ? { 'speed.vocab': speedRef.current } : {}),
         stats, ...updates,
       });
+      if (coins > 0) logActivity({ uid: user.uid, email: user.email, type: 'coins', delta: coins, reason: '識字修練場禮包' });
+      if (bonus > 0) logActivity({ uid: user.uid, email: user.email, type: 'coins', delta: bonus, reason: `識字徽章：${earned.map(b => b.name).join('、')}` });
     } catch (error) {
       console.error("識字進度儲存失敗", error);
       alert("進度儲存失敗，請確認網路連線！");

@@ -1,4 +1,5 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
+import { logLoginOnce } from './utils/activityLog';
 import TitleText from './components/TitleText';
 import Login from './components/login';
 import PixelDialog from './components/PixelDialog';
@@ -87,6 +88,11 @@ function MainApp() {
 
   const TEACHER_EMAIL = "fr80770055re@gmail.com"; 
   const isTeacher = currentUser && currentUser.email === TEACHER_EMAIL;
+
+  // 📜 後台異動紀錄：學生登入（每個分頁一次）
+  useEffect(() => {
+    if (currentUser && currentUser.email !== TEACHER_EMAIL) logLoginOnce(currentUser);
+  }, [currentUser]);
 
   // 🌟 老師開了搶答對抗房間，而且這位學生在參加名單裡：不管在做什麼都直接跳進對抗
   const liveBattle = useLiveBattle(!!currentUser && !isTeacher);

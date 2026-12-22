@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { collection, deleteField, doc, getDoc, getDocs, runTransaction, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase';
+import { logInBatch } from '../utils/activityLog';
 import TitleText from './TitleText';
 import PixelIcon from './PixelIcon';
 import {
@@ -125,6 +126,7 @@ const HomeworkSettle = ({ students, onClose }) => {
           if (outcome.delta > 0) added += outcome.delta; else removed -= outcome.delta;
           tx.set(refs[i].ledger, { paid: outcome.nextLedger, name: row.student.name || '', updatedAt: serverTimestamp() });
           tx.update(refs[i].user, { coins: outcome.newCoins, hwNotice: { ...outcome.notice, at: serverTimestamp() } });
+          if (outcome.delta !== 0) logInBatch(tx, { uid: refs[i].user.id, email: user.email, type: 'coins', delta: outcome.delta, reason: `作業金幣：${outcome.reason}` });
         });
         return { added, removed, people };
       });
