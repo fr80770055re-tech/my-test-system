@@ -169,6 +169,12 @@ import t164 from '../assets/titles/change_level.png';
 import t165 from '../assets/titles/chat_room.png';
 import t166 from '../assets/titles/activity_log.png';
 import t167 from '../assets/titles/math_hard.png';
+import t168 from '../assets/titles/notice_title.png';
+import t169 from '../assets/titles/helper_reward.png';
+import t170 from '../assets/titles/buy_stickers.png';
+import t171 from '../assets/titles/daily_question.png';
+import t172 from '../assets/titles/delete_message.png';
+import t173 from '../assets/titles/chat_members.png';
 
 // 文字 → { src, ratio }（ratio = 寬 / 高，用來決定圖片在畫面上的寬度）
 export const TITLE_IMAGES = {
@@ -340,4 +346,10 @@ export const TITLE_IMAGES = {
   "聊天室": { src: t165, ratio: 2.906 },
   "異動紀錄": { src: t166, ratio: 3.865 },
   "乘法卡關排行榜": { src: t167, ratio: 6.802 },
+  "老師公告": { src: t168, ratio: 3.792 },
+  "小幫手獎勵": { src: t169, ratio: 4.906 },
+  "買這組貼圖？": { src: t170, ratio: 5.500 },
+  "今日一問": { src: t171, ratio: 3.823 },
+  "刪除這則訊息？": { src: t172, ratio: 6.656 },
+  "聊天室成員": { src: t173, ratio: 4.750 },
 };
