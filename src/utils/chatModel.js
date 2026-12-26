@@ -2,7 +2,9 @@
 // chat_members/{uid}：{ name, avatar }  聊天室裡顯示的名字與造型（學生進聊天室時自己更新）
 // chats/class：全班群組；chats/dm_{較小uid}_{較大uid}：一對一私訊
 //   { type, members（私訊才有）, lastText, lastName, lastUid, lastAt, read: { uid: 讀到的時間 } }
-// chats/{id}/messages/{id}：{ uid, name, text, at, deleted（老師刪除） }
+// chats/{id}/messages/{id}：{ uid, name, text, at, deleted（老師刪除）, qid（今日一問的回答，哪一天的）, reactions: { uid: 表情 } }
+// chat_daily/{YYYY-MM-DD}：{ question, endsAt } 老師出的今日一問
+// chat_daily/{YYYY-MM-DD}/answers/{uid}：{ uid, at } 誰回答過了（每人每天只能有一份，金幣只領一次）
 // chat_mutes/{uid}：{ until } 老師暫停某位學生發言到什麼時候
 import { isZhongClassEmail } from './battle';
 
@@ -42,3 +44,28 @@ export const fmtListTime = (d, now = new Date()) => {
 
 // 現在時間（事件處理裡呼叫）
 export const nowTime = () => Date.now();
+
+// 🌟 今日一問：第一次回答得金幣
+export const DAILY_REWARD = 5;
+export const DAILY_MIN_LENGTH = 5; // 回答至少幾個字（不算空白和標點）
+export const DAILY_MAX_QUESTION = 100;
+export const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const endOfDay = () => { const d = new Date(); d.setHours(23, 59, 59, 0); return d; };
+
+// 回答夠不夠認真：回傳要顯示的提醒，沒問題就回傳空字串
+export const checkAnswer = (text, masked) => {
+  if (masked !== text) return '請用好聽的話回答喔';
+  const chars = [...text.replace(/[^\p{L}\p{N}]/gu, '')];
+  if (chars.length < DAILY_MIN_LENGTH) return `回答至少要 ${DAILY_MIN_LENGTH} 個字喔`;
+  if (new Set(chars).size < 3) return '認真寫一句話回答吧';
+  return '';
+};
+
+// 🌟 表情回應：只有正面的，每人每則訊息一個（清單與 firestore.rules 同步）
+export const REACTIONS = [
+  { id: 'like', icon: '👍', label: '讚' },
+  { id: 'cheer', icon: '💪', label: '加油' },
+  { id: 'congrats', icon: '🎉', label: '恭喜' },
+  { id: 'learned', icon: '💡', label: '學到了' },
+  { id: 'same', icon: '🙋', label: '我也是' },
+];

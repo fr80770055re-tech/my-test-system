@@ -85,6 +85,24 @@ service cloud.firestore {
       allow write: if isTeacher();
     }
 
+    // 今日一問：老師出題；學生只能在當天替自己留一份作答紀錄，不能改也不能刪（金幣只領一次）
+    match /chat_daily/{day} {
+      allow read: if isChatter();
+      allow write: if isTeacher();
+
+      match /answers/{uid} {
+        allow read: if isTeacher() || (isChatter() && uid == request.auth.uid);
+        allow create: if isChatter()
+          && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid', 'at'])
+          && request.resource.data.uid == uid
+          && request.resource.data.at == request.time
+          && request.time < get(/databases/$(database)/documents/chat_daily/$(day)).data.endsAt;
+        allow update: if false;
+        allow delete: if isTeacher();
+      }
+    }
+
     // chats/class 全班群組；chats/dm_{uid}_{uid} 私訊（uid 由小到大）
     match /chats/{chatId} {
       function inChatId() {
@@ -129,7 +147,12 @@ service cloud.firestore {
         allow create: if isTeacher() || (isChatter() && inChatId()
           && (!exists(/databases/$(database)/documents/chat_mutes/$(request.auth.uid))
               || get(/databases/$(database)/documents/chat_mutes/$(request.auth.uid)).data.until < request.time)
-          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'at'])
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'at', 'qid'])
+          // 標成「今日一問」的回答：要跟自己的作答紀錄一起送出
+          && (!('qid' in request.resource.data) || (chatId == 'class'
+            && request.resource.data.qid is string
+            && !exists(/databases/$(database)/documents/chat_daily/$(request.resource.data.qid)/answers/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/chat_daily/$(request.resource.data.qid)/answers/$(request.auth.uid))))
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.at == request.time
           && request.resource.data.text is string
@@ -137,7 +160,16 @@ service cloud.firestore {
           && request.resource.data.text.size() <= 200
           && !request.resource.data.text.lower().matches('[\\s\\S]*(幹你|幹妳|干你|靠北|靠杯|靠夭|雞掰|機掰|雞巴|操你|肏|屌|草泥馬|他媽的|他馬的|你娘|恁娘|王八蛋|賤人|婊|去死|智障|白痴|白癡|北七|腦殘|三小|fuck|shit|bitch)[\\s\\S]*')
           && request.resource.data.name == get(/databases/$(database)/documents/chat_members/$(request.auth.uid)).data.name);
-        allow update, delete: if isTeacher();
+        // 表情回應：只能改自己的那一格，而且只能用清單裡的表情（與 src/utils/chatModel.js 同步）
+        function reactOk() {
+          return !resource.data.get('deleted', false)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+            && request.resource.data.reactions is map
+            && request.resource.data.reactions.diff(resource.data.get('reactions', {})).affectedKeys().hasOnly([request.auth.uid])
+            && request.resource.data.reactions.get(request.auth.uid, 'like') in ['like', 'cheer', 'congrats', 'learned', 'same'];
+        }
+        allow update: if isTeacher() || (isChatter() && inChatId() && reactOk());
+        allow delete: if isTeacher();
       }
     }
 

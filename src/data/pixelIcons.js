@@ -53,6 +53,7 @@ import letter from '../assets/icons/other_lettter_01.png';
 import glasses from '../assets/icons/other_glasses_01.png';
 import thunder from '../assets/icons/other_thunder_01.png';
 import crown from '../assets/icons/other_crown_01.png';
+import like from '../assets/icons/other_like_01.png';
 import rain from '../assets/icons/other_rain_01.png';
 
 // rotate：箭頭只有一張（朝上），用旋轉做出左右
@@ -110,4 +111,5 @@ export const PIXEL_ICONS = {
   '📭': { src: letter },
   '🔁': { src: glasses },
   '🏆': { src: crown },
+  '👍': { src: like },
 };
