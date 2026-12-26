@@ -85,6 +85,12 @@ service cloud.firestore {
       allow write: if isTeacher();
     }
 
+    // 老師公告：置頂在全班群組最上面，只有老師能寫
+    match /chat_board/{id} {
+      allow read: if isChatter();
+      allow write: if isTeacher();
+    }
+
     // 今日一問：老師出題；學生只能在當天替自己留一份作答紀錄，不能改也不能刪（金幣只領一次）
     match /chat_daily/{day} {
       allow read: if isChatter();
@@ -149,13 +155,23 @@ service cloud.firestore {
           && request.resource.data.at == request.time;
       }
 
+      // 貼圖：基本組免費，其他組要買過（owned_items 裡有 stickers_組名）；組名與 src/data/stickers.js 同步
+      function stickerOk() {
+        let id = request.resource.data.sticker;
+        return id is string && id.size() <= 40 && id.matches('(basic|animal|monster)_[a-z]+')
+          && !('qid' in request.resource.data)
+          && (id.matches('basic_.*')
+            || ('stickers_' + id.split('_')[0]) in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('owned_items', []));
+      }
+
       // 訊息：粗話在畫面上已經換成 ***，這裡再擋一次繞過畫面直接送出的原文（清單與 src/utils/chatFilter.js 同步）
       match /messages/{msgId} {
         allow read: if isTeacher() || (isChatter() && inChatId());
         allow create: if isTeacher() || (isChatter() && inChatId()
           && (!exists(/databases/$(database)/documents/chat_mutes/$(request.auth.uid))
               || get(/databases/$(database)/documents/chat_mutes/$(request.auth.uid)).data.until < request.time)
-          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'at', 'qid'])
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'at', 'qid', 'sticker'])
+          && (!('sticker' in request.resource.data) || stickerOk())
           // 標成「今日一問」的回答：要跟自己的作答紀錄一起送出
           && (!('qid' in request.resource.data) || (chatId == 'class'
             && request.resource.data.qid is string

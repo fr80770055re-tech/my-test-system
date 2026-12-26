@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  collection, doc, getDocs, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch, Timestamp, deleteDoc, deleteField, increment,
+  collection, doc, getDocs, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch, runTransaction, arrayUnion, Timestamp, deleteDoc, deleteField, increment,
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import TitleText from './TitleText';
@@ -12,10 +12,11 @@ import { useChatList } from '../hooks/useChatList';
 import { maskProfanity, checkSend, pauseLength, MAX_LENGTH } from '../utils/chatFilter';
 import {
   CLASS_CHAT, MESSAGE_PAGE, readDelay, nowTime, dmIdOf, dmPartner, toDate, millis, isUnread, fmtClock, fmtDay, sameDay, fmtListTime,
-  DAILY_REWARD, DAILY_MAX_QUESTION, dayKey, endOfDay, checkAnswer, REACTIONS,
+  NOTICE_MAX, HELPER_REWARDS, DAILY_REWARD, DAILY_MAX_QUESTION, dayKey, endOfDay, checkAnswer, REACTIONS,
 } from '../utils/chatModel';
 import { subscribeLive, subscribeMessages, readDoc } from '../utils/chatLive';
 import { logInBatch } from '../utils/activityLog';
+import { STICKER_PACKS, STICKERS, packItemId, ownsPack, stickerText } from '../data/stickers';
 
 // =========================================================================
 // 🌟 聊天室（LINE 的邏輯）：聊天列表 → 點進去聊天；全班群組＋一對一私訊
@@ -101,6 +102,8 @@ const ChatRoom = ({ user, userData, isTeacher = false, onBack }) => {
         myName={myName}
         members={members}
         isTeacher={isTeacher}
+        coins={userData?.coins || 0}
+        ownedItems={userData?.owned_items}
         onBack={() => setOpenId(null)}
       />
     );
@@ -168,7 +171,7 @@ const ChatRoom = ({ user, userData, isTeacher = false, onBack }) => {
 // 一個聊天室裡面：訊息泡泡、已讀、輸入框
 // -------------------------------------------------------------------------
 // 一則訊息：內容沒變就不重畫（打字、倒數、別人已讀時，其他訊息都不用動）
-const MessageRow = memo(({ msg, member, mine, isDm, isTeacher, newDay, sameSender, reads, onDelete, me, canReact, onReact }) => {
+const MessageRow = memo(({ msg, member, mine, isDm, isTeacher, newDay, sameSender, reads, onDelete, onReward, me, canReact, onReact }) => {
   const d = toDate(msg.at);
   const [picking, setPicking] = useState(false);
   const pickerRef = useRef(null);
@@ -176,6 +179,7 @@ const MessageRow = memo(({ msg, member, mine, isDm, isTeacher, newDay, sameSende
   const given = Object.values(msg.reactions || {});
   const myReaction = msg.reactions?.[me];
   const chips = msg.deleted ? [] : REACTIONS.map(r => ({ ...r, n: given.filter(id => id === r.id).length })).filter(r => r.n > 0);
+  const sticker = !msg.deleted && STICKERS[msg.sticker];
   const react = (id) => { setPicking(false); onReact(msg.id, myReaction === id ? null : id); };
   return (
     <div>
@@ -186,20 +190,26 @@ const MessageRow = memo(({ msg, member, mine, isDm, isTeacher, newDay, sameSende
           {!mine && !sameSender && !isDm && <span style={styles.sender}>{member?.name || msg.name}</span>}
           {msg.qid && !msg.deleted && <span style={styles.dailyTag}><PixelIcon e="💡" /> 今日一問</span>}
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, flexDirection: mine ? 'row-reverse' : 'row' }}>
-            <div style={{ ...styles.bubble, ...(mine ? styles.bubbleMine : styles.bubbleOther), ...(msg.deleted ? styles.bubbleDeleted : {}) }}>
-              {msg.deleted ? '這則訊息已被老師刪除' : maskProfanity(msg.text)}
-            </div>
+            {sticker ? <StickerArt sticker={sticker} size={88} /> : (
+              <div style={{ ...styles.bubble, ...(mine ? styles.bubbleMine : styles.bubbleOther), ...(msg.deleted ? styles.bubbleDeleted : {}) }}>
+                {msg.deleted ? '這則訊息已被老師刪除' : maskProfanity(msg.text)}
+              </div>
+            )}
             <div style={{ ...styles.meta, textAlign: mine ? 'right' : 'left' }}>
               {mine && reads > 0 && <div>{isDm ? '已讀' : `已讀 ${reads}`}</div>}
               <div>{msg.at ? fmtClock(d) : '傳送中'}</div>
               {isTeacher && !msg.deleted && (
                 <button style={styles.delBtn} onClick={() => onDelete(msg)} aria-label="刪除這則訊息"><PixelIcon e="🗑" /></button>
               )}
+              {isTeacher && !mine && !msg.deleted && !msg.reward && !member?.teacher && (
+                <button style={styles.delBtn} onClick={() => onReward(msg)} aria-label="送小幫手金幣"><PixelIcon e="💰" /></button>
+              )}
             </div>
             {canReact && !mine && !msg.deleted && (
               <button style={styles.reactBtn} onClick={() => setPicking(p => !p)} aria-expanded={picking} aria-label="回應這則訊息">＋<PixelIcon e="👍" /></button>
             )}
           </div>
+          {msg.reward > 0 && !msg.deleted && <span style={styles.rewardTag}><PixelIcon e="🏅" /> 小幫手 ＋{msg.reward} 金幣</span>}
           {chips.length > 0 && (
             <div style={styles.chips}>
               {chips.map(r => (
@@ -230,7 +240,15 @@ const MessageRow = memo(({ msg, member, mine, isDm, isTeacher, newDay, sameSende
 });
 MessageRow.displayName = 'MessageRow';
 
-const ChatThread = ({ chatId, chat, title, me, email, myName, members, isTeacher, onBack }) => {
+// 貼圖：像素圖加一句話
+const StickerArt = ({ sticker, size }) => (
+  <span style={{ ...styles.sticker, width: size }}>
+    <img src={sticker.src} alt="" draggable="false" style={{ width: size * 0.72, height: size * 0.72, objectFit: 'contain', imageRendering: 'pixelated' }} />
+    <span style={styles.stickerLabel}>{sticker.label}</span>
+  </span>
+);
+
+const ChatThread = ({ chatId, chat, title, me, email, myName, members, isTeacher, coins, ownedItems, onBack }) => {
   const [messages, setMessages] = useState(null);
   const [count, setCount] = useState(MESSAGE_PAGE);
   const [text, setText] = useState('');
@@ -254,6 +272,11 @@ const ChatThread = ({ chatId, chat, title, me, email, myName, members, isTeacher
   const [answered, setAnswered] = useState(null); // null：還不知道；true／false：我回答過了沒
   const [answering, setAnswering] = useState(false);
   const [editDaily, setEditDaily] = useState(false);
+  const [notice, setNotice] = useState(null);     // 老師公告
+  const [noticeOpen, setNoticeOpen] = useState(false);
+  const [editNotice, setEditNotice] = useState(false);
+  const [rewardTarget, setRewardTarget] = useState(null); // 老師要送小幫手金幣的訊息
+  const [showStickers, setShowStickers] = useState(false);
   const inputRef = useRef(null);
 
   useEffect(() => {
@@ -261,6 +284,11 @@ const ChatThread = ({ chatId, chat, title, me, email, myName, members, isTeacher
     return subscribeLive(me, `daily/${today}`, () => doc(db, 'chat_daily', today), readDoc, setDaily,
       err => console.warn('今日一問讀取失敗', err));
   }, [me, isDm, today]);
+  useEffect(() => {
+    if (isDm) return undefined;
+    return subscribeLive(me, 'notice', () => doc(db, 'chat_board', 'notice'), readDoc, setNotice,
+      err => console.warn('公告讀取失敗', err));
+  }, [me, isDm]);
   const hasDaily = Boolean(daily);
   useEffect(() => {
     if (!hasDaily || isTeacher) return undefined;
@@ -300,6 +328,12 @@ const ChatThread = ({ chatId, chat, title, me, email, myName, members, isTeacher
       box.scrollTop = box.scrollHeight; // 最後一則多了表情回應，也不要被擋住
     }
   }, [messages, me]);
+
+  // 貼圖面板、公告、題目出現時訊息區會變矮：本來在最下面就維持在最下面
+  useLayoutEffect(() => {
+    const box = scrollRef.current;
+    if (box && nearBottom.current && !olderAnchor.current) box.scrollTop = box.scrollHeight;
+  }, [showStickers, notice, noticeOpen, daily]);
 
   const loadOlder = () => {
     const box = scrollRef.current;
@@ -367,9 +401,10 @@ const ChatThread = ({ chatId, chat, title, me, email, myName, members, isTeacher
   const blocked = !isTeacher && pausedUntil > now;
   const remain = Math.ceil((pausedUntil - now) / 1000);
 
-  const send = async () => {
+  // 傳文字或貼圖；貼圖不會動到還沒送出的字
+  const send = async (sticker = null) => {
     if (blocked || !amMember) return;
-    const clean = text.trim();
+    const clean = sticker ? stickerText(sticker) : text.trim();
     const t = nowTime();
     if (!isTeacher) {
       const verdict = checkSend(recent.current, clean, t);
@@ -388,7 +423,7 @@ const ChatThread = ({ chatId, chat, title, me, email, myName, members, isTeacher
       return;
     }
     const masked = maskProfanity(clean);
-    const isAnswer = answering && answered === false;
+    const isAnswer = !sticker && answering && answered === false;
     if (isAnswer) {
       const problem = t >= millis(daily?.endsAt) ? '今天的題目已經結束了' : checkAnswer(clean, masked);
       if (problem) {
@@ -399,12 +434,13 @@ const ChatThread = ({ chatId, chat, title, me, email, myName, members, isTeacher
     }
     // 先清空輸入框，不等資料庫回應（訊息會馬上出現在畫面上）；失敗再把字放回去
     recent.current = [...recent.current, { text: clean, at: t }].slice(-10);
-    setText('');
+    if (sticker) setShowStickers(false);
+    else setText('');
     if (isAnswer) setAnswering(false);
     setHint(masked !== clean ? '有不好聽的字，已經幫你變成 ***' : '');
     try {
       const batch = writeBatch(db);
-      batch.set(doc(collection(db, 'chats', chatId, 'messages')), { uid: me, name: myName, text: masked, at: serverTimestamp(), ...(isAnswer ? { qid: today } : {}) });
+      batch.set(doc(collection(db, 'chats', chatId, 'messages')), { uid: me, name: myName, text: masked, at: serverTimestamp(), ...(isAnswer ? { qid: today } : {}), ...(sticker ? { sticker: sticker.id } : {}) });
       batch.set(doc(db, 'chats', chatId), {
         type: isDm ? 'dm' : 'class',
         ...(isDm ? { members: chatId.split('_').slice(1) } : {}),
@@ -423,7 +459,7 @@ const ChatThread = ({ chatId, chat, title, me, email, myName, members, isTeacher
       if (isAnswer) setHint(`謝謝你的回答，得到 ${DAILY_REWARD} 金幣！`);
     } catch (err) {
       console.error('訊息送出失敗', err);
-      setText(cur => cur || clean);
+      if (!sticker) setText(cur => cur || clean);
       if (isAnswer) setAnswering(true);
       setHint(err?.code === 'permission-denied' ? '現在不能發言，可能被老師暫停了' : '沒有送出去，請再試一次');
     }
@@ -446,6 +482,43 @@ const ChatThread = ({ chatId, chat, title, me, email, myName, members, isTeacher
     await batch.commit();
   };
 
+  // 老師公告：置頂；要通知的話同時在群組發一則，同學首頁才會出現驚嘆號
+  const publishNotice = async (body, notify) => {
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'chat_board', 'notice'), { text: body, at: serverTimestamp() });
+    if (notify) {
+      const line = `【公告】${body}`;
+      batch.set(doc(collection(db, 'chats', CLASS_CHAT, 'messages')), { uid: me, name: myName, text: line, at: serverTimestamp() });
+      batch.set(doc(db, 'chats', CLASS_CHAT), { type: 'class', lastText: line.slice(0, 60), lastName: myName, lastUid: me, lastAt: serverTimestamp() }, { merge: true });
+    }
+    await batch.commit();
+  };
+
+  // 小幫手金幣：用 transaction 確認這則還沒送過，金幣、標記、異動紀錄一起寫
+  const giveReward = async (msg, amount) => {
+    const msgRef = doc(db, 'chats', chatId, 'messages', msg.id);
+    const userRef = doc(db, 'users', msg.uid);
+    await runTransaction(db, async (tx) => {
+      const [m, u] = [await tx.get(msgRef), await tx.get(userRef)];
+      if (!m.exists() || m.data().deleted) throw new Error('gone');
+      if (m.data().reward) throw new Error('given');
+      if (!u.exists()) throw new Error('no-user');
+      tx.update(msgRef, { reward: amount });
+      tx.update(userRef, { coins: increment(amount) });
+      logInBatch(tx, { uid: msg.uid, email: u.data().email, type: 'coins', delta: amount, reason: '聊天室小幫手獎勵' });
+    });
+  };
+
+  // 買貼圖組：用資料庫裡當下的餘額計算，和商城一樣
+  const buyPack = (pack) => runTransaction(db, async (tx) => {
+    const userRef = doc(db, 'users', me);
+    const data = (await tx.get(userRef)).data() || {};
+    if (ownsPack(pack, data.owned_items)) throw new Error('owned');
+    if ((data.coins || 0) < pack.price) throw new Error('not-enough');
+    tx.update(userRef, { coins: data.coins - pack.price, owned_items: arrayUnion(packItemId(pack.id)) });
+    logInBatch(tx, { uid: me, email, type: 'purchase', delta: -pack.price, reason: `購買貼圖「${pack.name}」`, item: packItemId(pack.id) });
+  });
+
   const deleteMessage = async (msg) => {
     setConfirmDelete(null);
     try {
@@ -467,12 +540,25 @@ const ChatThread = ({ chatId, chat, title, me, email, myName, members, isTeacher
         <button className="pixel-btn btn-gray" style={styles.backBtn} onClick={onBack} aria-label="返回聊天列表"><PixelIcon e="⬅" /></button>
         <span style={styles.topTitle}>{title}</span>
         {isTeacher && !isDm && (
+          <button className="pixel-btn btn-green" style={styles.newBtn} onClick={() => setEditNotice(true)}><PixelIcon e="📋" /> 公告</button>
+        )}
+        {isTeacher && !isDm && (
           <button className="pixel-btn btn-yellow" style={styles.newBtn} onClick={() => setEditDaily(true)}><PixelIcon e="💡" /> 今日一問</button>
         )}
         {isTeacher && !isDm && (
           <button className="pixel-btn btn-paper" style={styles.newBtn} onClick={() => setShowMembers(true)}><PixelIcon e="👥" /> 成員</button>
         )}
       </div>
+
+      {notice?.text && (
+        <button style={styles.noticeBar} onClick={() => setNoticeOpen(o => !o)} aria-expanded={noticeOpen}>
+          <span style={styles.noticeHead}>
+            <b><PixelIcon e="📋" /> 老師公告</b>
+            <span>{fmtListTime(toDate(notice.at))} · {noticeOpen ? '收起' : '看全部'}</span>
+          </span>
+          <span style={{ ...styles.noticeText, ...(noticeOpen ? styles.noticeFull : styles.noticeClamp) }}>{notice.text}</span>
+        </button>
+      )}
 
       {daily && (
         <div style={styles.dailyBar}>
@@ -516,6 +602,7 @@ const ChatThread = ({ chatId, chat, title, me, email, myName, members, isTeacher
               sameSender={Boolean(prev) && !newDay && prev.uid === m.uid}
               reads={mine ? readCount(m) : 0}
               onDelete={setConfirmDelete}
+              onReward={setRewardTarget}
               me={me}
               canReact={amMember}
               onReact={reactTo}
@@ -531,7 +618,10 @@ const ChatThread = ({ chatId, chat, title, me, email, myName, members, isTeacher
             <PixelIcon e="🚫" /> {muteUntil > now ? '老師暫停了你的發言' : '你暫時不能發言'}，還要 {remain >= 60 ? `${Math.ceil(remain / 60)} 分鐘` : `${remain} 秒`}
           </div>
         ) : (
+          <>
+          {showStickers && <StickerPanel isTeacher={isTeacher} coins={coins} ownedItems={ownedItems} onSend={send} onBuy={buyPack} />}
           <form style={styles.inputBar} onSubmit={(e) => { e.preventDefault(); send(); }}>
+            <button type="button" className={`pixel-btn ${showStickers ? 'btn-gray' : 'btn-paper'}`} style={styles.stickerBtn} aria-expanded={showStickers} onClick={() => setShowStickers(o => !o)}>貼圖</button>
             <input
               ref={inputRef}
               style={{ ...styles.input, ...(answering ? styles.inputAnswering : {}) }}
@@ -548,6 +638,7 @@ const ChatThread = ({ chatId, chat, title, me, email, myName, members, isTeacher
             />
             <button type="submit" className="pixel-btn btn-green" style={styles.sendBtn} disabled={!text.trim()}>傳送</button>
           </form>
+          </>
         )
       ) : (
         <div style={styles.pausedBar}>老師只能看，不在這個私訊裡</div>
@@ -566,8 +657,172 @@ const ChatThread = ({ chatId, chat, title, me, email, myName, members, isTeacher
         </PixelDialog>
       )}
       {editDaily && <DailyEditor current={daily?.question || ''} onPublish={publishDaily} onClose={() => setEditDaily(false)} />}
+      {editNotice && <NoticeEditor current={notice?.text || ''} onPublish={publishNotice} onRemove={() => deleteDoc(doc(db, 'chat_board', 'notice'))} onClose={() => setEditNotice(false)} />}
+      {rewardTarget && <RewardDialog msg={rewardTarget} name={members[rewardTarget.uid]?.name || rewardTarget.name} onGive={giveReward} onClose={() => setRewardTarget(null)} />}
       {showMembers && <MemberPanel members={members} onClose={() => setShowMembers(false)} />}
     </div>
+  );
+};
+
+// -------------------------------------------------------------------------
+// 貼圖面板：上面選組，下面點一張就送出；還沒買的組可以先看，再決定要不要買
+// -------------------------------------------------------------------------
+const StickerPanel = ({ isTeacher, coins, ownedItems, onSend, onBuy }) => {
+  const [packId, setPackId] = useState(STICKER_PACKS[0].id);
+  const [confirming, setConfirming] = useState(false);
+  const [buying, setBuying] = useState(false);
+  const [error, setError] = useState('');
+  const pack = STICKER_PACKS.find(p => p.id === packId);
+  const owned = isTeacher || ownsPack(pack, ownedItems);
+  const lacking = pack.price - coins;
+
+  const buy = async () => {
+    setBuying(true);
+    setError('');
+    // 網路斷掉時可能一直等不到回應，8 秒後先放開按鈕
+    const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 8000));
+    try {
+      await Promise.race([onBuy(pack), timeout]);
+      setConfirming(false);
+    } catch (err) {
+      console.error('購買貼圖失敗', err);
+      setError(
+        err.message === 'not-enough' ? '金幣不夠喔，可能剛剛在別的地方花掉了。'
+        : err.message === 'owned' ? '你已經有這組貼圖囉！'
+        : err.message === 'timeout' ? '網路好像不太穩，請等一下再看看。如果金幣已經扣掉，貼圖也會出現。'
+        : '購買沒有成功，金幣沒有被扣，請再試一次。'
+      );
+    }
+    setBuying(false);
+  };
+
+  return (
+    <div style={styles.stickerPanel}>
+      <div style={styles.packTabs}>
+        {STICKER_PACKS.map(p => (
+          <button key={p.id} type="button" aria-pressed={p.id === packId} style={{ ...styles.packTab, ...(p.id === packId ? styles.chipMine : {}) }} onClick={() => setPackId(p.id)}>{p.name}</button>
+        ))}
+      </div>
+      {!owned && (
+        <div style={styles.packBuy}>
+          <span>{lacking > 0 ? `還差 ${lacking} 金幣` : '買一次，永久可用'}</span>
+          <button type="button" className="pixel-btn btn-yellow" style={styles.newBtn} disabled={lacking > 0} onClick={() => { setError(''); setConfirming(true); }}><PixelIcon e="💰" /> {pack.price} 買這組</button>
+        </div>
+      )}
+      <div style={styles.stickerGrid}>
+        {pack.stickers.map(s => (
+          <button key={s.id} type="button" disabled={!owned} style={{ ...styles.stickerPick, ...(owned ? {} : styles.stickerLocked) }} onClick={() => onSend(s)}>
+            <StickerArt sticker={s} size={68} />
+          </button>
+        ))}
+      </div>
+      {confirming && (
+        <PixelDialog
+          title="買這組貼圖？"
+          onClose={() => { if (!buying) setConfirming(false); }}
+          actions={<>
+            <button className="pixel-btn btn-gray" style={styles.dialogBtn} data-autofocus disabled={buying} onClick={() => setConfirming(false)}>再想想</button>
+            <button className="pixel-btn btn-green" style={styles.dialogBtn} disabled={buying} onClick={buy}>{buying ? '購買中…' : `花 ${pack.price} 金幣買`}</button>
+          </>}
+        >
+          <p>「{pack.name}」一共 {pack.stickers.length} 張。<br />你有 {coins} 金幣，買完剩 {coins - pack.price} 金幣。</p>
+          {error && <p role="alert" style={styles.dialogError}>{error}</p>}
+        </PixelDialog>
+      )}
+    </div>
+  );
+};
+
+// -------------------------------------------------------------------------
+// 老師：公告置頂
+// -------------------------------------------------------------------------
+const NoticeEditor = ({ current, onPublish, onRemove, onClose }) => {
+  const [body, setBody] = useState(current);
+  const [notify, setNotify] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const clean = body.trim();
+  const run = async (job) => {
+    setSaving(true);
+    setError('');
+    try {
+      await job();
+      onClose();
+    } catch (err) {
+      console.error('公告更新失敗', err);
+      setError(err?.code === 'permission-denied' ? '沒有更新，請確認 Firestore 規則已更新' : '沒有更新，請再試一次');
+      setSaving(false);
+    }
+  };
+  return (
+    <PixelDialog
+      title="老師公告"
+      onClose={() => { if (!saving) onClose(); }}
+      actions={<>
+        <button className="pixel-btn btn-green" style={styles.dialogBtn} disabled={saving || !clean || clean === current} onClick={() => run(() => onPublish(clean, notify))}>{saving ? '處理中…' : '置頂公告'}</button>
+        {current && <button className="pixel-btn btn-red" style={styles.dialogBtn} disabled={saving} onClick={() => run(onRemove)}>撤下目前公告</button>}
+        <button className="pixel-btn btn-gray" style={styles.dialogBtn} disabled={saving} onClick={onClose}>取消</button>
+      </>}
+    >
+      <textarea
+        data-autofocus
+        style={styles.dailyInput}
+        rows={5}
+        maxLength={NOTICE_MAX}
+        value={body}
+        placeholder={'例如：\n1. 國習 p.32～33\n2. 明天帶水彩用具'}
+        aria-label="公告內容"
+        onChange={(e) => setBody(e.target.value)}
+      />
+      <label style={styles.notifyRow}>
+        <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} style={{ width: 22, height: 22 }} />
+        同時在群組發一則，提醒大家來看
+      </label>
+      {error && <p role="alert" style={styles.dialogError}>{error}</p>}
+    </PixelDialog>
+  );
+};
+
+// -------------------------------------------------------------------------
+// 老師：送小幫手金幣（一則訊息只能送一次）
+// -------------------------------------------------------------------------
+const RewardDialog = ({ msg, name, onGive, onClose }) => {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const give = async (amount) => {
+    setSaving(true);
+    setError('');
+    try {
+      await onGive(msg, amount);
+      onClose();
+    } catch (err) {
+      console.error('小幫手獎勵失敗', err);
+      setError(
+        err.message === 'given' ? '這則訊息已經送過了。'
+        : err.message === 'gone' ? '這則訊息已經被刪除了。'
+        : err.message === 'no-user' ? '找不到這位同學的帳號，金幣沒有送出。'
+        : '沒有送出，請再試一次。'
+      );
+      setSaving(false);
+    }
+  };
+  return (
+    <PixelDialog
+      title="小幫手獎勵"
+      onClose={() => { if (!saving) onClose(); }}
+      actions={<>
+        <div style={{ display: 'flex', gap: 10 }}>
+          {HELPER_REWARDS.map(n => (
+            <button key={n} className="pixel-btn btn-yellow" style={{ ...styles.dialogBtn, flex: 1 }} disabled={saving} onClick={() => give(n)}>＋{n}</button>
+          ))}
+        </div>
+        <button className="pixel-btn btn-gray" style={styles.dialogBtn} data-autofocus disabled={saving} onClick={onClose}>取消</button>
+      </>}
+    >
+      <p>送金幣給 <b>{name}</b>：<br />「{maskProfanity(msg.text)}」</p>
+      <p style={{ fontSize: '1rem', margin: '8px 0 0' }}>全班都會看到這則得到小幫手獎勵，一則只能送一次。</p>
+      {error && <p role="alert" style={styles.dialogError}>{error}</p>}
+    </PixelDialog>
   );
 };
 
@@ -674,9 +929,9 @@ const MemberPanel = ({ members, onClose }) => {
 
 const styles = {
   shell: { display: 'flex', flexDirection: 'column', height: 'calc(100dvh - 110px)', minHeight: '420px', padding: 0, backgroundColor: '#f2efeb', overflow: 'hidden', fontFamily: 'var(--app-font)' },
-  topBar: { display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', backgroundColor: '#6e85b7', color: '#fff', borderBottom: '4px solid #4a4a4a' },
+  topBar: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px', padding: '10px 12px', backgroundColor: '#6e85b7', color: '#fff', borderBottom: '4px solid #4a4a4a' },
   backBtn: { minWidth: '44px', minHeight: '44px', padding: '4px 10px', fontSize: '1.1rem' },
-  topTitle: { flex: 1, fontSize: '1.4rem', fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  topTitle: { flex: '1 0 40%', minWidth: 0, fontSize: '1.4rem', fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   newBtn: { minHeight: '44px', padding: '4px 12px', fontSize: '1rem', whiteSpace: 'nowrap' },
   scrollArea: { flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch' },
   thread: { padding: '8px 12px 12px', backgroundColor: '#c9d6e8' },
@@ -711,6 +966,24 @@ const styles = {
   chipMine: { backgroundColor: '#ffe9a8' },
   picker: { display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '6px', padding: '4px', backgroundColor: '#fff', border: '3px solid #4a4a4a' },
   pickBtn: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', minWidth: '52px', minHeight: '48px', padding: '4px', border: 'none', background: 'transparent', color: '#4a4a4a', fontSize: '0.85rem', fontFamily: 'inherit', cursor: 'pointer' },
+  noticeBar: { display: 'block', width: '100%', padding: '8px 12px', border: 'none', borderBottom: '3px solid #4a4a4a', backgroundColor: '#e6ecdf', color: '#4a4a4a', textAlign: 'left', fontFamily: 'inherit', cursor: 'pointer', flexShrink: 0 },
+  noticeHead: { display: 'flex', justifyContent: 'space-between', gap: '10px', fontSize: '1rem', marginBottom: '2px' },
+  noticeText: { fontSize: '1.15rem', lineHeight: 1.4, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' },
+  noticeClamp: { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' },
+  noticeFull: { display: 'block', maxHeight: '35vh', overflowY: 'auto' },
+  notifyRow: { display: 'flex', alignItems: 'center', gap: '8px', minHeight: '44px', marginTop: '6px', fontSize: '1rem', textAlign: 'left' },
+  dialogError: { color: '#c0392b', fontWeight: 'bold', margin: '8px 0 0' },
+  rewardTag: { fontSize: '0.9rem', fontWeight: 'bold', color: '#4a4a4a', backgroundColor: '#ffe9a8', border: '2px solid #4a4a4a', padding: '1px 8px', marginTop: '4px' },
+  sticker: { display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: '4px' },
+  stickerLabel: { padding: '0 6px', backgroundColor: '#fff', border: '2px solid #4a4a4a', color: '#4a4a4a', fontSize: '0.95rem', fontWeight: 'bold', whiteSpace: 'nowrap' },
+  stickerBtn: { minHeight: '44px', padding: '4px 10px', fontSize: '1rem', whiteSpace: 'nowrap' },
+  stickerPanel: { backgroundColor: '#f2efeb', borderTop: '4px solid #4a4a4a', padding: '8px 10px', flexShrink: 0 },
+  packTabs: { display: 'flex', gap: '6px', marginBottom: '8px' },
+  packTab: { flex: 1, minHeight: '44px', padding: '2px 6px', border: '2px solid #4a4a4a', backgroundColor: '#fff', color: '#4a4a4a', fontSize: '1rem', fontWeight: 'bold', fontFamily: 'inherit', cursor: 'pointer' },
+  packBuy: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '8px', fontSize: '1rem', color: '#4a4a4a' },
+  stickerGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(76px, 1fr))', gap: '6px', maxHeight: '190px', overflowY: 'auto' },
+  stickerPick: { display: 'flex', justifyContent: 'center', padding: '6px 0', border: 'none', background: 'transparent', cursor: 'pointer', fontFamily: 'inherit' },
+  stickerLocked: { opacity: 0.45, cursor: 'default' },
   dailyBar: { display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 12px', backgroundColor: '#fffbe6', color: '#4a4a4a', borderBottom: '3px solid #4a4a4a' },
   dailyText: { flex: 1, minWidth: 0, fontSize: '1.1rem', lineHeight: 1.4, overflowWrap: 'anywhere' },
   dailyDone: { whiteSpace: 'nowrap', fontWeight: 'bold', color: '#4f6b3a' },

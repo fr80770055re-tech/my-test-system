@@ -4,7 +4,9 @@
 //   { type, members（私訊才有）, lastText, lastName, lastUid, lastAt, read: { uid: 讀到的時間 }（只有私訊用） }
 // chats/class/reads/{uid}：{ at } 全班群組的已讀，一人一份。不能寫在 chats/class 上：
 //   全班同時搶寫同一份文件會讓送訊息變慢，而且每次已讀都會再推給全班一次
-// chats/{id}/messages/{id}：{ uid, name, text, at, deleted（老師刪除）, qid（今日一問的回答，哪一天的）, reactions: { uid: 表情 } }
+// chats/{id}/messages/{id}：{ uid, name, text, at, deleted（老師刪除）, qid（今日一問的回答，哪一天的）, reactions: { uid: 表情 },
+//   sticker（貼圖 id，見 src/data/stickers.js）, reward（老師送的小幫手金幣，一則只能送一次） }
+// chat_board/notice：{ text, at } 老師公告，置頂在全班群組最上面
 // chat_daily/{YYYY-MM-DD}：{ question, endsAt } 老師出的今日一問
 // chat_daily/{YYYY-MM-DD}/answers/{uid}：{ uid, at } 誰回答過了（每人每天只能有一份，金幣只領一次）
 // chat_mutes/{uid}：{ until } 老師暫停某位學生發言到什麼時候
@@ -61,6 +63,10 @@ export const checkAnswer = (text, masked) => {
   if (new Set(chars).size < 3) return '認真寫一句話回答吧';
   return '';
 };
+
+// 🌟 老師公告、小幫手獎勵
+export const NOTICE_MAX = 200;
+export const HELPER_REWARDS = [3, 5, 10];
 
 // 🌟 表情回應：只有正面的，每人每則訊息一個（清單與 firestore.rules 同步）
 export const REACTIONS = [
