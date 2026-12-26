@@ -4,7 +4,8 @@ import TitleText from './TitleText';
 // 🌟 遊戲點進去才下載，學生主頁先快速顯示
 const VocabGame = lazy(() => import('./VocabGame'));
 const MathGame = lazy(() => import('./MathGame'));
-const ChatRoom = lazy(() => import('./ChatRoom'));
+const loadChatRoom = () => import('./ChatRoom');
+const ChatRoom = lazy(loadChatRoom);
 const GameLoading = () => <h2 style={{ textAlign: 'center', color: '#4a4a4a' }}><PixelIcon e="⏳" /> 遊戲載入中...</h2>;
 // 🌟 確保所有需要的 Firebase 功能都有引入
 import { doc, getDoc, updateDoc, setDoc, onSnapshot, query, collection, where, getDocs, deleteDoc, runTransaction, arrayUnion, deleteField } from 'firebase/firestore';
@@ -32,6 +33,12 @@ const StudentHome = ({ user, onStartQuiz, initialTab = 'quiz' }) => {
   // 💬 聊天室：只有五年忠班（和老師）看得到；有別人傳的新訊息時按鈕上出現驚嘆號
   const chatAllowed = canChat(user?.email);
   const { classChat, dms } = useChatList(user?.uid, { enabled: chatAllowed && !showChat });
+  // 主頁顯示好之後先在背景下載聊天室程式，點進去就不用等
+  useEffect(() => {
+    if (!chatAllowed) return undefined;
+    const t = setTimeout(() => loadChatRoom().catch(() => { /* 點進去時會再試一次 */ }), 2000);
+    return () => clearTimeout(t);
+  }, [chatAllowed]);
   const chatUnread = [classChat, ...dms].some(c => isUnread(c, user?.uid));
   
   const [selectedSubject, setSelectedSubject] = useState('國語');

@@ -8,7 +8,11 @@ import { isZhongClassEmail } from './battle';
 
 export const TEACHER_EMAIL = 'fr80770055re@gmail.com';
 export const CLASS_CHAT = 'class';
-export const MESSAGE_LIMIT = 100; // 每個聊天室只載入最新 100 則
+export const MESSAGE_PAGE = 40; // 每個聊天室先載入最新 40 則，按「看更早的訊息」再多載 40 則
+
+// 已讀先等一下再寫，等待期間的新訊息合併成一次：全班共用同一份文件，每則都馬上寫會塞車
+// 群組等 10～20 秒（每個人錯開）；私訊只有兩個人，很快就寫
+export const readDelay = (isDm) => (isDm ? 500 : 10000 + Math.random() * 10000);
 
 export const canChat = (email) => isZhongClassEmail(email) || email === TEACHER_EMAIL;
 export const dmIdOf = (a, b) => (a < b ? `dm_${a}_${b}` : `dm_${b}_${a}`);

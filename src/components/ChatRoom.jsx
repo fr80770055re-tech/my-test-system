@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  collection, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, writeBatch, Timestamp, deleteDoc,
+  collection, doc, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch, Timestamp, deleteDoc,
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import TitleText from './TitleText';
@@ -11,8 +11,9 @@ import { avatarOf } from '../utils/battle';
 import { useChatList } from '../hooks/useChatList';
 import { maskProfanity, checkSend, pauseLength, MAX_LENGTH } from '../utils/chatFilter';
 import {
-  CLASS_CHAT, MESSAGE_LIMIT, nowTime, dmIdOf, dmPartner, toDate, millis, isUnread, fmtClock, fmtDay, sameDay, fmtListTime,
+  CLASS_CHAT, MESSAGE_PAGE, readDelay, nowTime, dmIdOf, dmPartner, toDate, millis, isUnread, fmtClock, fmtDay, sameDay, fmtListTime,
 } from '../utils/chatModel';
+import { subscribeLive, subscribeMessages } from '../utils/chatLive';
 
 // =========================================================================
 // 🌟 聊天室（LINE 的邏輯）：聊天列表 → 點進去聊天；全班群組＋一對一私訊
@@ -32,9 +33,18 @@ const Avatar = ({ member, size = 40 }) => (
     : <div style={{ ...styles.avatarBox, width: size, height: size }}><BattleAvatar avatar={member?.avatar} size={size} /></div>
 );
 
+// 名字和造型都沒變，就不用再寫一次（每寫一次，聊天室裡每個人都要重新下載）
+const sameProfile = (saved, name, avatar) => Boolean(saved) && saved.name === name
+  && (saved.avatar?.base ?? null) === (avatar?.base ?? null)
+  && (saved.avatar?.accessory ?? null) === (avatar?.accessory ?? null)
+  && [avatar?.base, avatar?.accessory].every(id => !id || (saved.avatar?.fx?.[id] ?? null) === (avatar?.fx?.[id] ?? null));
+
+const readMembers = (snap) => Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
+
 const ChatRoom = ({ user, userData, isTeacher = false, onBack }) => {
   const me = user.uid;
   const [members, setMembers] = useState({});
+  const [membersReady, setMembersReady] = useState(false);
   const [openId, setOpenId] = useState(null);
   const [picking, setPicking] = useState(false);
   const { classChat, dms } = useChatList(me, { isTeacher });
@@ -44,16 +54,25 @@ const ChatRoom = ({ user, userData, isTeacher = false, onBack }) => {
   const myName = isTeacher ? '老師' : (userData?.name ?? userData?.displayName ?? '同學');
   // 用造型的內容（字串）當依據：只有真的換造型才重寫，不會因為金幣變動等其他欄位一直寫
   const myAvatarKey = isTeacher ? '' : JSON.stringify(avatarOf(userData));
+  const saved = members[me];
   useEffect(() => {
-    const data = isTeacher
-      ? { name: '老師', avatar: null, teacher: true, updatedAt: serverTimestamp() }
-      : { name: myName, avatar: JSON.parse(myAvatarKey), updatedAt: serverTimestamp() };
+    if (!membersReady) return;
+    const avatar = isTeacher ? null : JSON.parse(myAvatarKey);
+    if (sameProfile(saved, myName, avatar) && Boolean(saved.teacher) === isTeacher) return;
+    const data = { name: myName, avatar, ...(isTeacher ? { teacher: true } : {}), updatedAt: serverTimestamp() };
     setDoc(doc(db, 'chat_members', me), data).catch(err => console.warn('聊天室成員資料更新失敗', err));
-  }, [me, isTeacher, myName, myAvatarKey]);
+  }, [me, isTeacher, myName, myAvatarKey, membersReady, saved]);
 
-  useEffect(() => onSnapshot(collection(db, 'chat_members'), (snap) => {
-    setMembers(Object.fromEntries(snap.docs.map(d => [d.id, d.data()])));
-  }, err => console.warn('聊天室成員讀取失敗', err)), []);
+  useEffect(() => subscribeLive(me, 'members', () => collection(db, 'chat_members'), readMembers, (data) => {
+    setMembers(data);
+    setMembersReady(true);
+  }, (err) => {
+    console.warn('聊天室成員讀取失敗', err);
+    setMembersReady(true);
+  }), [me]);
+
+  // 還在聊天列表時就先抓全班群組的訊息，點進去馬上看得到
+  useEffect(() => subscribeMessages(me, CLASS_CHAT, MESSAGE_PAGE, () => {}), [me]);
 
   const chatTitle = (chatId) => {
     if (chatId === CLASS_CHAT) return '五年忠班';
@@ -145,8 +164,38 @@ const ChatRoom = ({ user, userData, isTeacher = false, onBack }) => {
 // -------------------------------------------------------------------------
 // 一個聊天室裡面：訊息泡泡、已讀、輸入框
 // -------------------------------------------------------------------------
+// 一則訊息：內容沒變就不重畫（打字、倒數、別人已讀時，其他訊息都不用動）
+const MessageRow = memo(({ msg, member, mine, isDm, isTeacher, newDay, sameSender, reads, onDelete }) => {
+  const d = toDate(msg.at);
+  return (
+    <div>
+      {newDay && d && <div style={styles.daySep}><span style={styles.dayChip}>{fmtDay(d)}</span></div>}
+      <div style={{ ...styles.msgRow, justifyContent: mine ? 'flex-end' : 'flex-start', marginTop: sameSender ? 4 : 12 }}>
+        {!mine && (sameSender ? <div style={{ width: 40, flexShrink: 0 }} /> : <Avatar member={member} size={40} />)}
+        <div style={{ maxWidth: '72%', display: 'flex', flexDirection: 'column', alignItems: mine ? 'flex-end' : 'flex-start' }}>
+          {!mine && !sameSender && !isDm && <span style={styles.sender}>{member?.name || msg.name}</span>}
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, flexDirection: mine ? 'row-reverse' : 'row' }}>
+            <div style={{ ...styles.bubble, ...(mine ? styles.bubbleMine : styles.bubbleOther), ...(msg.deleted ? styles.bubbleDeleted : {}) }}>
+              {msg.deleted ? '這則訊息已被老師刪除' : maskProfanity(msg.text)}
+            </div>
+            <div style={{ ...styles.meta, textAlign: mine ? 'right' : 'left' }}>
+              {mine && reads > 0 && <div>{isDm ? '已讀' : `已讀 ${reads}`}</div>}
+              <div>{msg.at ? fmtClock(d) : '傳送中'}</div>
+              {isTeacher && !msg.deleted && (
+                <button style={styles.delBtn} onClick={() => onDelete(msg)} aria-label="刪除這則訊息"><PixelIcon e="🗑" /></button>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+});
+MessageRow.displayName = 'MessageRow';
+
 const ChatThread = ({ chatId, chat, title, me, myName, members, isTeacher, onBack }) => {
   const [messages, setMessages] = useState(null);
+  const [count, setCount] = useState(MESSAGE_PAGE);
   const [text, setText] = useState('');
   const [hint, setHint] = useState('');
   const [sending, setSending] = useState(false);
@@ -156,48 +205,91 @@ const ChatThread = ({ chatId, chat, title, me, myName, members, isTeacher, onBac
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [showMembers, setShowMembers] = useState(false);
   const recent = useRef([]);
-  const bottomRef = useRef(null);
+  const scrollRef = useRef(null);
+  const nearBottom = useRef(true);
+  const lastIdRef = useRef(null);
+  const olderAnchor = useRef(null);  // 按「看更早的訊息」當下的捲動位置
   const markedRef = useRef(0);
+  const readTimer = useRef(null);
   const isDm = chatId !== CLASS_CHAT;
   const amMember = !isDm || chatId.split('_').includes(me);
 
-  useEffect(() => {
-    const q = query(collection(db, 'chats', chatId, 'messages'), orderBy('at', 'desc'), limit(MESSAGE_LIMIT));
-    return onSnapshot(q, (snap) => {
-      setMessages(snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })).reverse());
-    }, (err) => {
-      console.warn('訊息讀取失敗', err);
-      setMessages([]);
-    });
-  }, [chatId]);
+  useEffect(() => subscribeMessages(me, chatId, count, setMessages, (err) => {
+    console.warn('訊息讀取失敗', err);
+    setMessages(prev => prev || []);
+  }), [me, chatId, count]);
 
   useEffect(() => {
     if (isTeacher) return undefined;
     return onSnapshot(doc(db, 'chat_mutes', me), (snap) => setMute(snap.exists() ? snap.data() : null), () => {});
   }, [me, isTeacher]);
 
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
+  // 有新訊息就捲到最下面（正在往上看舊訊息時不打斷）；載入更早的訊息時停在原本看的地方
+  useLayoutEffect(() => {
+    const box = scrollRef.current;
+    if (!box || !messages?.length) return;
+    const last = messages[messages.length - 1];
+    const anchor = olderAnchor.current;
+    if (last.id !== lastIdRef.current) {
+      const first = lastIdRef.current === null;
+      lastIdRef.current = last.id;
+      if (first || nearBottom.current || last.uid === me) {
+        olderAnchor.current = null;
+        box.scrollTop = box.scrollHeight;
+        return;
+      }
+    }
+    if (anchor && messages.length > anchor.length) {
+      olderAnchor.current = null;
+      box.scrollTop = anchor.top + (box.scrollHeight - anchor.height);
+    }
+  }, [messages, me]);
 
-  // 有新訊息就捲到最下面
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ block: 'end' });
-  }, [messages?.length]);
+  const loadOlder = () => {
+    const box = scrollRef.current;
+    olderAnchor.current = { top: box.scrollTop, height: box.scrollHeight, length: messages.length };
+    nearBottom.current = false;
+    setCount(c => c + MESSAGE_PAGE);
+  };
 
-  // 已讀：看到別人的新訊息，就把自己讀到的時間記在聊天室文件上
+  // 已讀：看到別人的新訊息，就把自己讀到的時間記在聊天室文件上（合併寫入，見 readDelay）
+  const flushRead = useCallback(() => {
+    if (!readTimer.current) return;
+    clearTimeout(readTimer.current);
+    readTimer.current = null;
+    updateDoc(doc(db, 'chats', chatId), { [`read.${me}`]: serverTimestamp() }).catch(err => console.warn('已讀更新失敗', err));
+  }, [chatId, me]);
+
   useEffect(() => {
     if (!chat || !(amMember || isTeacher) || !messages?.length) return;
     const latest = [...messages].reverse().find(m => m.uid !== me);
     const at = millis(latest?.at);
     if (!at || at <= millis(chat.read?.[me]) || at <= markedRef.current) return;
     markedRef.current = at;
-    updateDoc(doc(db, 'chats', chatId), { [`read.${me}`]: serverTimestamp() }).catch(err => console.warn('已讀更新失敗', err));
-  }, [messages, chat, chatId, me, amMember, isTeacher]);
+    if (!readTimer.current) readTimer.current = setTimeout(flushRead, readDelay(isDm));
+  }, [messages, chat, me, amMember, isTeacher, isDm, flushRead]);
+
+  // 離開聊天室或切到別的 App 時，還沒寫的已讀馬上寫
+  useEffect(() => {
+    const onHide = () => { if (document.visibilityState === 'hidden') flushRead(); };
+    document.addEventListener('visibilitychange', onHide);
+    return () => { document.removeEventListener('visibilitychange', onHide); flushRead(); };
+  }, [flushRead]);
 
   const muteUntil = millis(mute?.until);
   const pausedUntil = Math.max(muteUntil, pause.until || 0);
+  // 只有被暫停發言時才需要每秒倒數
+  useEffect(() => {
+    if (!pausedUntil) return undefined;
+    let timer = null;
+    const tick = () => {
+      const t = Date.now();
+      setNow(t);
+      if (t < pausedUntil) timer = setTimeout(tick, 1000);
+    };
+    timer = setTimeout(tick, 0);
+    return () => clearTimeout(timer);
+  }, [pausedUntil]);
   const blocked = !isTeacher && pausedUntil > now;
   const remain = Math.ceil((pausedUntil - now) / 1000);
 
@@ -269,42 +361,37 @@ const ChatThread = ({ chatId, chat, title, me, myName, members, isTeacher, onBac
         )}
       </div>
 
-      <div style={{ ...styles.scrollArea, ...styles.thread }}>
+      <div
+        ref={scrollRef}
+        style={{ ...styles.scrollArea, ...styles.thread }}
+        onScroll={(e) => { const b = e.currentTarget; nearBottom.current = b.scrollHeight - b.scrollTop - b.clientHeight < 80; }}
+      >
         {messages === null && <p style={styles.empty}><PixelIcon e="⏳" /> 載入中...</p>}
         {messages?.length === 0 && <p style={styles.empty}>還沒有訊息，來打聲招呼吧！</p>}
+        {messages?.length >= count && (
+          <div style={styles.daySep}>
+            <button className="pixel-btn btn-paper" style={styles.newBtn} onClick={loadOlder}>看更早的訊息</button>
+          </div>
+        )}
         {messages?.map((m, i) => {
-          const d = toDate(m.at);
           const prev = messages[i - 1];
-          const newDay = !prev || !sameDay(toDate(prev.at), d);
+          const newDay = !prev || !sameDay(toDate(prev.at), toDate(m.at));
           const mine = m.uid === me;
-          const sameSender = prev && !newDay && prev.uid === m.uid;
-          const member = members[m.uid];
-          const reads = mine ? readCount(m) : 0;
           return (
-            <div key={m.id}>
-              {newDay && d && <div style={styles.daySep}><span style={styles.dayChip}>{fmtDay(d)}</span></div>}
-              <div style={{ ...styles.msgRow, justifyContent: mine ? 'flex-end' : 'flex-start', marginTop: sameSender ? 4 : 12 }}>
-                {!mine && (sameSender ? <div style={{ width: 40, flexShrink: 0 }} /> : <Avatar member={member} size={40} />)}
-                <div style={{ maxWidth: '72%', display: 'flex', flexDirection: 'column', alignItems: mine ? 'flex-end' : 'flex-start' }}>
-                  {!mine && !sameSender && !isDm && <span style={styles.sender}>{member?.name || m.name}</span>}
-                  <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, flexDirection: mine ? 'row-reverse' : 'row' }}>
-                    <div style={{ ...styles.bubble, ...(mine ? styles.bubbleMine : styles.bubbleOther), ...(m.deleted ? styles.bubbleDeleted : {}) }}>
-                      {m.deleted ? '這則訊息已被老師刪除' : maskProfanity(m.text)}
-                    </div>
-                    <div style={{ ...styles.meta, textAlign: mine ? 'right' : 'left' }}>
-                      {mine && reads > 0 && <div>{isDm ? '已讀' : `已讀 ${reads}`}</div>}
-                      <div>{m.at ? fmtClock(d) : '傳送中'}</div>
-                      {isTeacher && !m.deleted && (
-                        <button style={styles.delBtn} onClick={() => setConfirmDelete(m)} aria-label="刪除這則訊息"><PixelIcon e="🗑" /></button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <MessageRow
+              key={m.id}
+              msg={m}
+              member={members[m.uid]}
+              mine={mine}
+              isDm={isDm}
+              isTeacher={isTeacher}
+              newDay={newDay}
+              sameSender={Boolean(prev) && !newDay && prev.uid === m.uid}
+              reads={mine ? readCount(m) : 0}
+              onDelete={setConfirmDelete}
+            />
           );
         })}
-        <div ref={bottomRef} />
       </div>
 
       {hint && <div style={styles.hint} role="status">{hint}</div>}
