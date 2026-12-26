@@ -1,7 +1,9 @@
 // 🌟 聊天室資料結構（Firestore）
 // chat_members/{uid}：{ name, avatar }  聊天室裡顯示的名字與造型（學生進聊天室時自己更新）
 // chats/class：全班群組；chats/dm_{較小uid}_{較大uid}：一對一私訊
-//   { type, members（私訊才有）, lastText, lastName, lastUid, lastAt, read: { uid: 讀到的時間 } }
+//   { type, members（私訊才有）, lastText, lastName, lastUid, lastAt, read: { uid: 讀到的時間 }（只有私訊用） }
+// chats/class/reads/{uid}：{ at } 全班群組的已讀，一人一份。不能寫在 chats/class 上：
+//   全班同時搶寫同一份文件會讓送訊息變慢，而且每次已讀都會再推給全班一次
 // chats/{id}/messages/{id}：{ uid, name, text, at, deleted（老師刪除）, qid（今日一問的回答，哪一天的）, reactions: { uid: 表情 } }
 // chat_daily/{YYYY-MM-DD}：{ question, endsAt } 老師出的今日一問
 // chat_daily/{YYYY-MM-DD}/answers/{uid}：{ uid, at } 誰回答過了（每人每天只能有一份，金幣只領一次）
@@ -12,9 +14,8 @@ export const TEACHER_EMAIL = 'fr80770055re@gmail.com';
 export const CLASS_CHAT = 'class';
 export const MESSAGE_PAGE = 40; // 每個聊天室先載入最新 40 則，按「看更早的訊息」再多載 40 則
 
-// 已讀先等一下再寫，等待期間的新訊息合併成一次：全班共用同一份文件，每則都馬上寫會塞車
-// 群組等 10～20 秒（每個人錯開）；私訊只有兩個人，很快就寫
-export const readDelay = (isDm) => (isDm ? 500 : 10000 + Math.random() * 10000);
+// 已讀先等一下再寫，等待期間的新訊息合併成一次
+export const readDelay = (isDm) => (isDm ? 500 : 2000);
 
 export const canChat = (email) => isZhongClassEmail(email) || email === TEACHER_EMAIL;
 export const dmIdOf = (a, b) => (a < b ? `dm_${a}_${b}` : `dm_${b}_${a}`);

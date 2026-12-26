@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  collection, doc, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch, Timestamp, deleteDoc, deleteField, increment,
+  collection, doc, getDocs, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch, Timestamp, deleteDoc, deleteField, increment,
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import TitleText from './TitleText';
@@ -235,7 +235,6 @@ const ChatThread = ({ chatId, chat, title, me, email, myName, members, isTeacher
   const [count, setCount] = useState(MESSAGE_PAGE);
   const [text, setText] = useState('');
   const [hint, setHint] = useState('');
-  const [sending, setSending] = useState(false);
   const [mute, setMute] = useState(null);       // 老師設定的暫停發言
   const [pause, setPause] = useState(() => readPause(me)); // 洗版自動暫停 { until, at }
   const [now, setNow] = useState(() => Date.now());
@@ -309,13 +308,31 @@ const ChatThread = ({ chatId, chat, title, me, email, myName, members, isTeacher
     setCount(c => c + MESSAGE_PAGE);
   };
 
-  // 已讀：看到別人的新訊息，就把自己讀到的時間記在聊天室文件上（合併寫入，見 readDelay）
+  // 已讀：看到別人的新訊息，就把自己讀到的時間記下來（合併寫入，見 readDelay）
   const flushRead = useCallback(() => {
     if (!readTimer.current) return;
     clearTimeout(readTimer.current);
     readTimer.current = null;
-    updateDoc(doc(db, 'chats', chatId), { [`read.${me}`]: serverTimestamp() }).catch(err => console.warn('已讀更新失敗', err));
-  }, [chatId, me]);
+    const write = isDm
+      ? updateDoc(doc(db, 'chats', chatId), { [`read.${me}`]: serverTimestamp() })
+      : setDoc(doc(db, 'chats', chatId, 'reads', me), { at: serverTimestamp() });
+    write.catch(err => console.warn('已讀更新失敗', err));
+  }, [chatId, me, isDm]);
+
+  // 全班群組的「已讀 N」：只有自己有發言才需要，打開時、發言後 5 秒和 30 秒各查一次
+  // 不做即時監聽：全班都在線上時，每一則訊息會變成好幾百次讀取
+  const [classReads, setClassReads] = useState({});
+  const myLastId = [...(messages || [])].reverse().find(m => m.uid === me)?.id;
+  useEffect(() => {
+    if (isDm || !myLastId) return undefined;
+    let alive = true;
+    const load = () => getDocs(collection(db, 'chats', chatId, 'reads')).then((snap) => {
+      if (alive) setClassReads(Object.fromEntries(snap.docs.map(d => [d.id, d.data().at])));
+    }).catch(err => console.warn('已讀讀取失敗', err));
+    load();
+    const timers = [5000, 30000].map(ms => setTimeout(load, ms));
+    return () => { alive = false; timers.forEach(clearTimeout); };
+  }, [isDm, chatId, myLastId]);
 
   useEffect(() => {
     if (!chat || !(amMember || isTeacher) || !messages?.length) return;
@@ -351,7 +368,7 @@ const ChatThread = ({ chatId, chat, title, me, email, myName, members, isTeacher
   const remain = Math.ceil((pausedUntil - now) / 1000);
 
   const send = async () => {
-    if (sending || blocked || !amMember) return;
+    if (blocked || !amMember) return;
     const clean = text.trim();
     const t = nowTime();
     if (!isTeacher) {
@@ -380,7 +397,10 @@ const ChatThread = ({ chatId, chat, title, me, email, myName, members, isTeacher
         return;
       }
     }
-    setSending(true);
+    // 先清空輸入框，不等資料庫回應（訊息會馬上出現在畫面上）；失敗再把字放回去
+    recent.current = [...recent.current, { text: clean, at: t }].slice(-10);
+    setText('');
+    if (isAnswer) setAnswering(false);
     setHint(masked !== clean ? '有不好聽的字，已經幫你變成 ***' : '');
     try {
       const batch = writeBatch(db);
@@ -400,17 +420,13 @@ const ChatThread = ({ chatId, chat, title, me, email, myName, members, isTeacher
         logInBatch(batch, { uid: me, email, type: 'coins', delta: DAILY_REWARD, reason: '今日一問' });
       }
       await batch.commit();
-      if (isAnswer) {
-        setAnswering(false);
-        setHint(`謝謝你的回答，得到 ${DAILY_REWARD} 金幣！`);
-      }
-      recent.current = [...recent.current, { text: clean, at: t }].slice(-10);
-      setText('');
+      if (isAnswer) setHint(`謝謝你的回答，得到 ${DAILY_REWARD} 金幣！`);
     } catch (err) {
       console.error('訊息送出失敗', err);
+      setText(cur => cur || clean);
+      if (isAnswer) setAnswering(true);
       setHint(err?.code === 'permission-denied' ? '現在不能發言，可能被老師暫停了' : '沒有送出去，請再試一次');
     }
-    setSending(false);
   };
 
   const reactTo = useCallback((msgId, id) => {
@@ -441,7 +457,8 @@ const ChatThread = ({ chatId, chat, title, me, email, myName, members, isTeacher
 
   // 已讀人數：讀到的時間晚於這則訊息的其他人（私訊只看對方，老師在旁邊看不會變成「已讀」）
   const partner = isDm ? dmPartner(chatId, me) : null;
-  const readCount = (msg) => Object.entries(chat?.read || {})
+  const reads = isDm ? (chat?.read || {}) : { ...chat?.read, ...classReads };
+  const readCount = (msg) => Object.entries(reads)
     .filter(([uid, ts]) => uid !== me && (!isDm || uid === partner) && millis(ts) >= millis(msg.at)).length;
 
   return (
@@ -529,7 +546,7 @@ const ChatThread = ({ chatId, chat, title, me, email, myName, members, isTeacher
                 if (e.key === 'Enter' && (e.nativeEvent.isComposing || e.keyCode === 229)) e.preventDefault();
               }}
             />
-            <button type="submit" className="pixel-btn btn-green" style={styles.sendBtn} disabled={sending || !text.trim()}>傳送</button>
+            <button type="submit" className="pixel-btn btn-green" style={styles.sendBtn} disabled={!text.trim()}>傳送</button>
           </form>
         )
       ) : (

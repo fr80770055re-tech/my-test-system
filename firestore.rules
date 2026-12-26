@@ -141,6 +141,14 @@ service cloud.firestore {
       allow update: if isTeacher() || (isChatter() && inChatId() && shapeOk() && (lastOk() || readOk()));
       allow delete: if isTeacher();
 
+      // 全班群組的已讀：一人一份，只能寫自己的
+      match /reads/{uid} {
+        allow read: if isChatter() && chatId == 'class';
+        allow write: if isChatter() && chatId == 'class' && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['at'])
+          && request.resource.data.at == request.time;
+      }
+
       // 訊息：粗話在畫面上已經換成 ***，這裡再擋一次繞過畫面直接送出的原文（清單與 src/utils/chatFilter.js 同步）
       match /messages/{msgId} {
         allow read: if isTeacher() || (isChatter() && inChatId());
