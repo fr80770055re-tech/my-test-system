@@ -17,7 +17,7 @@ import PixelIcon from './PixelIcon';
 import MathHardFacts from './MathHardFacts';
 import ActivityLog from './ActivityLog';
 import ChatRoom from './ChatRoom';
-import { logActivity } from '../utils/activityLog';
+import { adjustCoins } from '../utils/teacherCoins';
 
 // =========================================================================
 // 🌟 2. 音效合成器
@@ -243,6 +243,7 @@ const TeacherDashboard = ({ user }) => {
   // --- Dojo 狀態 ---
   const [students, setStudents] = useState([]);
   const [floatingAnims, setFloatingAnims] = useState({});
+  const [coinErrors, setCoinErrors] = useState([]); // 沒有存到的加扣分
   const [dojoMode, setDojoMode] = useState('list');
   const [newStudentName, setNewStudentName] = useState(''); 
   const [newStudentEmail, setNewStudentEmail] = useState('');
@@ -448,19 +449,18 @@ const TeacherDashboard = ({ user }) => {
     });
     setFloatingAnims(prev => ({ ...prev, ...newAnims }));
 
-    const promises = targetStudents.map(st => {
-      const currentCoins = st.coins || 0;
-      const newCoins = Math.max(0, currentCoins + amount);
-      const delta = newCoins - currentCoins;
-      return updateDoc(doc(db, "users", st.id), { coins: newCoins }).then(() => {
-        if (delta !== 0) logActivity({ uid: st.id, email: st.email, type: 'coins', delta, reason: `老師${isAdd ? '加分' : '扣分'}${targetId === 'all' ? '（全班）' : ''}` });
-      });
-    });
-    await Promise.all(promises);
-
     setTimeout(() => {
       setFloatingAnims({});
     }, 1000);
+
+    if (targetStudents.length === 0) return;
+    try {
+      await adjustCoins(targetStudents, amount, `老師${isAdd ? '加分' : '扣分'}${targetId === 'all' ? '（全班）' : ''}`);
+    } catch (error) {
+      console.error('加扣分失敗', error);
+      const who = targetId === 'all' ? '全班' : (targetStudents[0].name || targetStudents[0].displayName || '未命名');
+      setCoinErrors(prev => [...prev, `${who} ${animText}`]);
+    }
   };
 
   // -------------------------
@@ -898,6 +898,16 @@ const TeacherDashboard = ({ user }) => {
       {/* --- 🌟 Dojo 班級經營區塊 --- */}
       {activeTab === 'dojo' && (
         <div className="pixel-card view-enter" style={{...styles.card, backgroundColor: '#fdf6e3'}}>
+
+          {/* 加扣分沒存到：固定在畫面上方，捲到下面的座位也看得到 */}
+          {coinErrors.length > 0 && (
+            <div role="alert" style={{ position: 'sticky', top: 8, zIndex: 50, display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', padding: '10px 14px', marginBottom: '15px', backgroundColor: '#fcebeb', border: '4px solid #c0392b', color: '#4a4a4a', fontSize: '1.1rem' }}>
+              <span style={{ flex: 1, minWidth: '200px' }}>
+                <b><PixelIcon e="⚠️" /> 可能沒有存到：{coinErrors.join('、')}</b><br />請確認網路，看過金幣數字後，沒變的再按一次。
+              </span>
+              <button className="pixel-btn btn-gray" style={{ minHeight: 44, padding: '4px 14px' }} onClick={() => setCoinErrors([])}>知道了</button>
+            </div>
+          )}
 
           {/* 🌟 群組切換：五年忠班（Email 前綴 typs111）／其他使用者／全部，下方列表、座位表、抽籤、全班加扣分都只作用在這個群組 */}
           <div style={{display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '15px', flexWrap: 'wrap'}}>
