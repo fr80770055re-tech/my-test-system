@@ -3,12 +3,13 @@ import { collection, getDocs, orderBy, query, where, writeBatch, Timestamp, limi
 import { db } from '../firebase';
 import TitleText from './TitleText';
 import PixelIcon from './PixelIcon';
+import CoinAudit from './CoinAudit';
 import { isZhongClassEmail } from '../utils/battle';
 import { LOG_DAYS, LOG_TYPES } from '../utils/activityLog';
 
-// 🌟 教師後台「異動紀錄」：近 30 天的登入、金幣加扣、購買，最新的在最上面
-// 可以依群組、學生、類型篩選；打開這頁時順手清掉 30 天前的舊紀錄
-const RANGES = { 1: '今天', 7: '近 7 天', 30: '近 30 天' };
+// 🌟 教師後台「異動紀錄」：登入、金幣加扣、購買，最新的在最上面；另一頁是「學生對帳」
+// 可以依群組、學生、類型篩選；打開這頁時順手清掉超過 LOG_DAYS 天的舊紀錄
+const RANGES = { 1: '今天', 7: '近 7 天', 30: '近 30 天', 90: '近 90 天' };
 const GROUPS = { zhong: '五年忠班', others: '其他使用者', all: '全部' };
 const PAGE = 200;
 const TYPE_COLORS = { login: '#6e85b7', coins: '#8ca279', purchase: '#d6b75a' };
@@ -27,7 +28,7 @@ const fmtTime = (date) => {
   return `${date.getMonth() + 1}/${date.getDate()}（${WEEK[date.getDay()]}）${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
 
-// 30 天前的舊紀錄：每次最多清 400 筆，下次打開再繼續
+// 超過保留期限的舊紀錄：每次最多清 400 筆，下次打開再繼續
 const cleanupOld = async () => {
   const cutoff = Timestamp.fromDate(dayStart(LOG_DAYS));
   const snap = await getDocs(query(collection(db, 'activity_logs'), where('at', '<', cutoff), limit(400)));
@@ -38,6 +39,21 @@ const cleanupOld = async () => {
 };
 
 const ActivityLog = ({ styles }) => {
+  const [view, setView] = useState('recent');
+  return (
+    <div className="pixel-card view-enter" style={styles.card}>
+      <h3 style={styles.sectionTitle}><PixelIcon e="📋" /> <TitleText text="異動紀錄" /></h3>
+      <div style={{ display: 'flex', gap: 10, marginBottom: 14 }}>
+        {[['recent', '最近紀錄'], ['audit', '學生對帳']].map(([k, label]) => (
+          <button key={k} className={`pixel-btn ${view === k ? 'btn-yellow' : 'btn-gray'}`} style={{ minHeight: 44, padding: '4px 16px', fontSize: '1.1rem' }} aria-pressed={view === k} onClick={() => setView(k)}>{label}</button>
+        ))}
+      </div>
+      {view === 'audit' ? <CoinAudit styles={styles} /> : <RecentLogs styles={styles} />}
+    </div>
+  );
+};
+
+const RecentLogs = ({ styles }) => {
   const [range, setRange] = useState(7);
   const [group, setGroup] = useState('zhong');
   const [student, setStudent] = useState('all');
@@ -107,10 +123,9 @@ const ActivityLog = ({ styles }) => {
   );
 
   return (
-    <div className="pixel-card view-enter" style={styles.card}>
-      <h3 style={styles.sectionTitle}><PixelIcon e="📋" /> <TitleText text="異動紀錄" /></h3>
+    <>
       <p style={{ fontSize: '1.05rem', color: '#7f8c8d', marginTop: 0 }}>
-        學生的登入時間、金幣加扣與購買，保留 {LOG_DAYS} 天。
+        學生的登入時間、金幣加扣與購買，從 2026/12/22 開始記，保留一年。
       </p>
 
       <div style={local.filters}>
@@ -167,7 +182,7 @@ const ActivityLog = ({ styles }) => {
           再顯示 {Math.min(PAGE, filtered.length - shown)} 筆（還有 {filtered.length - shown} 筆）
         </button>
       )}
-    </div>
+    </>
   );
 };
 
