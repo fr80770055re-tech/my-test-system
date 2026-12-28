@@ -181,7 +181,8 @@ service cloud.firestore {
           && request.resource.data.at == request.time
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0
-          && request.resource.data.text.size() <= 200
+          && (request.resource.data.text.size() <= 200
+            || (request.resource.data.text.size() <= 500 && request.resource.data.text.lower().matches('[\\s\\S]*(https?://|www\\.)[\\s\\S]*')))
           && !request.resource.data.text.lower().matches('[\\s\\S]*(幹你|幹妳|干你|靠北|靠杯|靠夭|雞掰|機掰|雞巴|操你|肏|屌|草泥馬|他媽的|他馬的|你娘|恁娘|王八蛋|賤人|婊|去死|智障|白痴|白癡|北七|腦殘|三小|fuck|shit|bitch)[\\s\\S]*')
           && request.resource.data.name == get(/databases/$(database)/documents/chat_members/$(request.auth.uid)).data.name);
         // 表情回應：只能改自己的那一格，而且只能用清單裡的表情（與 src/utils/chatModel.js 同步）

@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  collection, doc, getDocs, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch, runTransaction, arrayUnion, Timestamp, deleteDoc, deleteField, increment,
+  collection, doc, getDocs, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch, runTransaction, arrayUnion, arrayRemove, Timestamp, deleteDoc, deleteField, increment,
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import TitleText from './TitleText';
@@ -9,12 +9,13 @@ import PixelDialog from './PixelDialog';
 import { BattleAvatar } from './BattleVisuals';
 import { avatarOf } from '../utils/battle';
 import { useChatList } from '../hooks/useChatList';
-import { maskProfanity, checkSend, pauseLength, MAX_LENGTH } from '../utils/chatFilter';
+import { maskProfanity, checkSend, pauseLength, MAX_LENGTH_LINK } from '../utils/chatFilter';
 import {
   CLASS_CHAT, MESSAGE_PAGE, readDelay, nowTime, dmIdOf, dmPartner, toDate, millis, isUnread, fmtClock, fmtDay, sameDay, fmtListTime,
   NOTICE_MAX, HELPER_REWARDS, DAILY_REWARD, DAILY_MAX_QUESTION, dayKey, endOfDay, checkAnswer, REACTIONS,
 } from '../utils/chatModel';
 import { subscribeLive, subscribeMessages, readDoc } from '../utils/chatLive';
+import { splitLinks, isDefaultHost, isOpenHost } from '../utils/chatLinks';
 import { logInBatch } from '../utils/activityLog';
 import { STICKER_PACKS, STICKERS, packItemId, ownsPack, stickerText } from '../data/stickers';
 
@@ -170,8 +171,32 @@ const ChatRoom = ({ user, userData, isTeacher = false, onBack }) => {
 // -------------------------------------------------------------------------
 // 一個聊天室裡面：訊息泡泡、已讀、輸入框
 // -------------------------------------------------------------------------
+const NO_HOSTS = [];
+
+// 文字裡的網址變成可以點的連結
+// trusted：老師寫的，全部可以點；onToggleHost 只有老師有，用來開放或取消某個網站
+const LinkText = ({ text, trusted = false, hosts = NO_HOSTS, onToggleHost = null }) => {
+  const parts = splitLinks(text);
+  const blocked = trusted ? [] : [...new Set(parts.filter(p => p.href && !isOpenHost(p.host, hosts)).map(p => p.host))];
+  const opened = trusted || !onToggleHost ? [] : [...new Set(parts.filter(p => p.href && !isDefaultHost(p.host) && hosts.includes(p.host)).map(p => p.host))];
+  return (
+    <>
+      {parts.map((p, i) => (p.href && (onToggleHost || trusted || isOpenHost(p.host, hosts))
+        ? <a key={i} href={p.href} target="_blank" rel="noopener noreferrer" style={styles.link}>{p.text}</a>
+        : <span key={i}>{p.text}</span>))}
+      {!onToggleHost && blocked.length > 0 && <span style={styles.linkNote}>老師還沒開放 {blocked.join('、')}，先不能點</span>}
+      {onToggleHost && blocked.map(h => (
+        <button key={h} type="button" style={styles.hostBtn} onClick={() => onToggleHost(h, true)}>讓學生也能點 {h}</button>
+      ))}
+      {onToggleHost && opened.map(h => (
+        <button key={h} type="button" style={styles.hostBtn} onClick={() => onToggleHost(h, false)}>已開放 {h}，按這裡取消</button>
+      ))}
+    </>
+  );
+};
+
 // 一則訊息：內容沒變就不重畫（打字、倒數、別人已讀時，其他訊息都不用動）
-const MessageRow = memo(({ msg, member, mine, isDm, isTeacher, newDay, sameSender, reads, onDelete, onReward, me, canReact, onReact }) => {
+const MessageRow = memo(({ msg, member, mine, isDm, isTeacher, newDay, sameSender, reads, onDelete, onReward, me, canReact, onReact, hosts, onToggleHost }) => {
   const d = toDate(msg.at);
   const [picking, setPicking] = useState(false);
   const pickerRef = useRef(null);
@@ -192,7 +217,9 @@ const MessageRow = memo(({ msg, member, mine, isDm, isTeacher, newDay, sameSende
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, flexDirection: mine ? 'row-reverse' : 'row' }}>
             {sticker ? <StickerArt sticker={sticker} size={88} /> : (
               <div style={{ ...styles.bubble, ...(mine ? styles.bubbleMine : styles.bubbleOther), ...(msg.deleted ? styles.bubbleDeleted : {}) }}>
-                {msg.deleted ? '這則訊息已被老師刪除' : maskProfanity(msg.text)}
+                {msg.deleted ? '這則訊息已被老師刪除' : (
+                  <LinkText text={maskProfanity(msg.text)} trusted={Boolean(member?.teacher) || (mine && isTeacher)} hosts={hosts} onToggleHost={onToggleHost} />
+                )}
               </div>
             )}
             <div style={{ ...styles.meta, textAlign: mine ? 'right' : 'left' }}>
@@ -289,6 +316,15 @@ const ChatThread = ({ chatId, chat, title, me, email, myName, members, isTeacher
     return subscribeLive(me, 'notice', () => doc(db, 'chat_board', 'notice'), readDoc, setNotice,
       err => console.warn('公告讀取失敗', err));
   }, [me, isDm]);
+  const [hosts, setHosts] = useState(NO_HOSTS); // 老師另外開放的網站
+  useEffect(() => subscribeLive(me, 'links', () => doc(db, 'chat_board', 'links'), readDoc, d => setHosts(d?.hosts || NO_HOSTS),
+    err => console.warn('開放網站讀取失敗', err)), [me]);
+  const toggleHost = useCallback((host, open) => {
+    setDoc(doc(db, 'chat_board', 'links'), { hosts: open ? arrayUnion(host) : arrayRemove(host) }, { merge: true }).catch((err) => {
+      console.error('開放網站更新失敗', err);
+      setHint('網站設定沒有更新，請再試一次');
+    });
+  }, []);
   const hasDaily = Boolean(daily);
   useEffect(() => {
     if (!hasDaily || isTeacher) return undefined;
@@ -551,18 +587,18 @@ const ChatThread = ({ chatId, chat, title, me, email, myName, members, isTeacher
       </div>
 
       {notice?.text && (
-        <button style={styles.noticeBar} onClick={() => setNoticeOpen(o => !o)} aria-expanded={noticeOpen}>
-          <span style={styles.noticeHead}>
+        <div style={styles.noticeBar}>
+          <button style={styles.noticeHead} onClick={() => setNoticeOpen(o => !o)} aria-expanded={noticeOpen}>
             <b><PixelIcon e="📋" /> 老師公告</b>
             <span>{fmtListTime(toDate(notice.at))} · {noticeOpen ? '收起' : '看全部'}</span>
-          </span>
-          <span style={{ ...styles.noticeText, ...(noticeOpen ? styles.noticeFull : styles.noticeClamp) }}>{notice.text}</span>
-        </button>
+          </button>
+          <span style={{ ...styles.noticeText, ...(noticeOpen ? styles.noticeFull : styles.noticeClamp) }}><LinkText text={notice.text} trusted /></span>
+        </div>
       )}
 
       {daily && (
         <div style={styles.dailyBar}>
-          <span style={styles.dailyText}><PixelIcon e="💡" /> <b>今日一問：</b>{daily.question}</span>
+          <span style={styles.dailyText}><PixelIcon e="💡" /> <b>今日一問：</b><LinkText text={daily.question} trusted /></span>
           {!isTeacher && answered === true && <span style={styles.dailyDone}><PixelIcon e="✅" /> 已回答</span>}
           {!isTeacher && answered === false && !blocked && (
             <button
@@ -606,6 +642,8 @@ const ChatThread = ({ chatId, chat, title, me, email, myName, members, isTeacher
               me={me}
               canReact={amMember}
               onReact={reactTo}
+              hosts={hosts}
+              onToggleHost={isTeacher ? toggleHost : null}
             />
           );
         })}
@@ -626,7 +664,7 @@ const ChatThread = ({ chatId, chat, title, me, email, myName, members, isTeacher
               ref={inputRef}
               style={{ ...styles.input, ...(answering ? styles.inputAnswering : {}) }}
               value={text}
-              maxLength={MAX_LENGTH}
+              maxLength={MAX_LENGTH_LINK}
               placeholder={answering ? '回答今日一問…' : '輸入訊息…'}
               aria-label={answering ? '回答今日一問' : '輸入訊息'}
               enterKeyHint="send"
@@ -966,8 +1004,8 @@ const styles = {
   chipMine: { backgroundColor: '#ffe9a8' },
   picker: { display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '6px', padding: '4px', backgroundColor: '#fff', border: '3px solid #4a4a4a' },
   pickBtn: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', minWidth: '52px', minHeight: '48px', padding: '4px', border: 'none', background: 'transparent', color: '#4a4a4a', fontSize: '0.85rem', fontFamily: 'inherit', cursor: 'pointer' },
-  noticeBar: { display: 'block', width: '100%', padding: '8px 12px', border: 'none', borderBottom: '3px solid #4a4a4a', backgroundColor: '#e6ecdf', color: '#4a4a4a', textAlign: 'left', fontFamily: 'inherit', cursor: 'pointer', flexShrink: 0 },
-  noticeHead: { display: 'flex', justifyContent: 'space-between', gap: '10px', fontSize: '1rem', marginBottom: '2px' },
+  noticeBar: { display: 'block', width: '100%', padding: '8px 12px', border: 'none', borderBottom: '3px solid #4a4a4a', backgroundColor: '#e6ecdf', color: '#4a4a4a', flexShrink: 0, boxSizing: 'border-box' },
+  noticeHead: { width: '100%', minHeight: '36px', padding: 0, border: 'none', background: 'transparent', color: 'inherit', fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', fontSize: '1rem', marginBottom: '2px' },
   noticeText: { fontSize: '1.15rem', lineHeight: 1.4, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' },
   noticeClamp: { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' },
   noticeFull: { display: 'block', maxHeight: '35vh', overflowY: 'auto' },
@@ -986,6 +1024,9 @@ const styles = {
   stickerLocked: { opacity: 0.45, cursor: 'default' },
   dailyBar: { display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 12px', backgroundColor: '#fffbe6', color: '#4a4a4a', borderBottom: '3px solid #4a4a4a' },
   dailyText: { flex: 1, minWidth: 0, fontSize: '1.1rem', lineHeight: 1.4, overflowWrap: 'anywhere' },
+  link: { color: '#1f4e9e', textDecoration: 'underline', wordBreak: 'break-all' },
+  linkNote: { display: 'block', marginTop: '4px', fontSize: '0.9rem', color: '#6b6b6b' },
+  hostBtn: { display: 'block', marginTop: '6px', minHeight: '36px', padding: '2px 8px', border: '2px solid #4a4a4a', backgroundColor: '#ffe9a8', color: '#4a4a4a', fontSize: '0.9rem', fontFamily: 'inherit', textAlign: 'left', overflowWrap: 'anywhere', cursor: 'pointer' },
   dailyDone: { whiteSpace: 'nowrap', fontWeight: 'bold', color: '#4f6b3a' },
   dailyTag: { fontSize: '0.85rem', fontWeight: 'bold', color: '#4a4a4a', backgroundColor: '#ffe9a8', padding: '1px 6px', marginBottom: '3px' },
   dailyInput: { width: '100%', boxSizing: 'border-box', padding: '10px', fontSize: '1.15rem', border: '3px solid #4a4a4a', fontFamily: 'inherit', resize: 'vertical' },

@@ -51,6 +51,7 @@ export const SPAM_MAX_IN_WINDOW = 5;
 export const SPAM_SAME_TEXT = 3;
 export const MIN_GAP_MS = 1000;      // 兩則之間至少隔 1 秒
 export const MAX_LENGTH = 200;
+export const MAX_LENGTH_LINK = 500;  // 有網址時放寬（中文網址會變得很長），與 firestore.rules 同步
 export const MAX_REPEAT_CHAR = 15;   // 同一個字連續超過 15 次（例如「哈哈哈…」一整排）不送出
 
 export const pauseLength = (lastPausedAt, now) => (lastPausedAt && now - lastPausedAt < 10 * 60000 ? 5 * 60000 : 60000);
@@ -60,7 +61,8 @@ export const pauseLength = (lastPausedAt, now) => (lastPausedAt && now - lastPau
 export const checkSend = (recent, text, now) => {
   const clean = text.trim();
   if (!clean) return { ok: false, reason: '還沒有打字喔' };
-  if ([...clean].length > MAX_LENGTH) return { ok: false, reason: `一則最多 ${MAX_LENGTH} 個字` };
+  const max = /https?:\/\/|www\./i.test(clean) ? MAX_LENGTH_LINK : MAX_LENGTH;
+  if ([...clean].length > max) return { ok: false, reason: `一則最多 ${max} 個字` };
   if (new RegExp(`(.)\\1{${MAX_REPEAT_CHAR},}`, 'u').test(clean)) return { ok: false, reason: '同一個字不要一直重複喔' };
   const last = recent[recent.length - 1];
   if (last && now - last.at < MIN_GAP_MS) return { ok: false, reason: '慢一點，等一下再送' };
